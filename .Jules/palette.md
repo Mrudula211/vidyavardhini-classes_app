@@ -21,3 +21,7 @@
 ## 2026-08-30 - Improving List Empty States
 **Learning:** Found that some empty states in list screens just use a plain `Text('No items found')`, making the UI look broken or incomplete. Replacing them with a centered `Column` containing a subdued icon (e.g., `size: 64, color: Colors.grey.shade400`) and styled descriptive text below makes the state look intentional and polished.
 **Action:** Always prefer visual empty states with relevant icons and styled text (`Colors.grey.shade600`) over plain unstyled text for empty list or grid states.
+
+## 2023-10-27 - Visual Empty States in Lists
+**Learning:** Using plain text for empty states in lists (like classwork or homework) can look unfinished and lacks visual hierarchy, causing users to potentially miss the guidance on what to do next.
+**Action:** When creating empty states for lists where content is expected to be populated, prefer using a centered `Column` containing a relevant `Icon` (e.g., size 64, color `Colors.grey.shade400`), spacing, and styled text below it. This provides a clear, visually appealing empty state.

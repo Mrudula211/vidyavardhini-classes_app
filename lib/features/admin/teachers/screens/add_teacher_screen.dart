@@ -1,5 +1,5 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
+import '../../../../core/utils/teacher_code.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,7 +18,8 @@ class _AddTeacherScreenState extends ConsumerState<AddTeacherScreen> {
   final TextEditingController _fullNameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _salaryController = TextEditingController(text: '20000');
+  final TextEditingController _salaryController =
+      TextEditingController(text: '20000');
   final TextEditingController _accessCodeController = TextEditingController();
 
   String _gender = 'male';
@@ -41,8 +42,7 @@ class _AddTeacherScreenState extends ConsumerState<AddTeacherScreen> {
   }
 
   void _generateAccessCode() {
-    final random = Random();
-    final pin = (100000 + random.nextInt(900000)).toString();
+    final pin = TeacherCode.generate();
     setState(() {
       _accessCodeController.text = pin;
     });
@@ -79,11 +79,28 @@ class _AddTeacherScreenState extends ConsumerState<AddTeacherScreen> {
               children: [
                 Text('Teacher Name: ${_fullNameController.text.trim()}'),
                 const SizedBox(height: 8),
-                Text('Assigned ID: $assignedId', style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  'Assigned ID: $assignedId',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 4),
-                Text('Access Code: ${_accessCodeController.text.trim()}', style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                Text(
+                  'Login: ${_emailController.text.trim().isNotEmpty ? _emailController.text.trim() : _phoneController.text.trim()}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Access Code (their password): ${_accessCodeController.text.trim()}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: context.headingColor,
+                  ),
+                ),
                 const SizedBox(height: 12),
-                const Text('Please share this Teacher ID and Access Code with the teacher for logging into the app.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                const Text(
+                  'Share the login and the 6-digit access code with the teacher. They log in with their mobile number or email and this access code. There is no separate password.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
               ],
             ),
             actions: [
@@ -133,23 +150,26 @@ class _AddTeacherScreenState extends ConsumerState<AddTeacherScreen> {
                   prefixIcon: Icon(Icons.person),
                   border: OutlineInputBorder(),
                 ),
-                validator: (val) => (val == null || val.trim().isEmpty) ? 'Full name is required' : null,
+                validator: (val) => (val == null || val.trim().isEmpty)
+                    ? 'Full name is required'
+                    : null,
               ),
               const SizedBox(height: 16),
-
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
-                  labelText: 'Phone Number *',
-                  hintText: 'e.g. +919876543211',
+                  labelText: 'Mobile Number (or email below) *',
+                  hintText: 'e.g. 9876543211',
                   prefixIcon: Icon(Icons.phone),
                   border: OutlineInputBorder(),
                 ),
-                validator: (val) => (val == null || val.trim().isEmpty) ? 'Phone number is required' : null,
+                validator: (val) => ((val == null || val.trim().isEmpty) &&
+                        _emailController.text.trim().isEmpty)
+                    ? 'Enter a mobile number or an email'
+                    : null,
               ),
               const SizedBox(height: 16),
-
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
@@ -161,7 +181,6 @@ class _AddTeacherScreenState extends ConsumerState<AddTeacherScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-
               DropdownButtonFormField<String>(
                 initialValue: _gender,
                 decoration: const InputDecoration(
@@ -179,7 +198,6 @@ class _AddTeacherScreenState extends ConsumerState<AddTeacherScreen> {
                 },
               ),
               const SizedBox(height: 16),
-
               TextFormField(
                 controller: _salaryController,
                 keyboardType: TextInputType.number,
@@ -190,13 +208,16 @@ class _AddTeacherScreenState extends ConsumerState<AddTeacherScreen> {
                   border: OutlineInputBorder(),
                 ),
                 validator: (val) {
-                  if (val == null || val.trim().isEmpty) return 'Monthly salary is required';
-                  if (double.tryParse(val.trim()) == null) return 'Enter a valid number';
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Monthly salary is required';
+                  }
+                  if (double.tryParse(val.trim()) == null) {
+                    return 'Enter a valid number';
+                  }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
-
               Row(
                 children: [
                   Expanded(
@@ -205,21 +226,23 @@ class _AddTeacherScreenState extends ConsumerState<AddTeacherScreen> {
                       keyboardType: TextInputType.number,
                       maxLength: 6,
                       decoration: const InputDecoration(
-                        labelText: 'Teacher Access Code (6-digit PIN) *',
+                        labelText: 'Login Access Code (6 digits) *',
                         prefixIcon: Icon(Icons.lock),
                         border: OutlineInputBorder(),
                         counterText: '',
                       ),
-                      validator: (val) {
-                        if (val == null || val.trim().length != 6) {
-                          return 'Enter a 6-digit access code';
-                        }
-                        return null;
-                      },
+                      validator: TeacherCode.validate,
                     ),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: Size.zero,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 14,
+                      ),
+                    ),
                     onPressed: _generateAccessCode,
                     icon: const Icon(Icons.autorenew),
                     label: const Text('Generate PIN'),
@@ -227,7 +250,6 @@ class _AddTeacherScreenState extends ConsumerState<AddTeacherScreen> {
                 ],
               ),
               const SizedBox(height: 32),
-
               if (_isSubmitting)
                 const Center(child: CircularProgressIndicator())
               else
@@ -238,12 +260,15 @@ class _AddTeacherScreenState extends ConsumerState<AddTeacherScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                     onPressed: _submitTeacher,
                     child: const Text(
                       'CREATE TEACHER ACCOUNT',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                     ),
                   ),
                 ),

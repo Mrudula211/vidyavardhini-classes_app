@@ -1,17 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../attendance/providers/attendance_providers.dart';
+import '../../auth/providers/auth_providers.dart';
+import '../../../shared/widgets/notification_bell_button.dart';
 
-class TeacherDashboardScreen extends StatelessWidget {
+class TeacherDashboardScreen extends ConsumerWidget {
   const TeacherDashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Silent once-per-session GPS check-in when the teacher opens the app.
+    ref.watch(teacherAutoCheckInProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Teacher Dashboard'),
+        actions: [
+          NotificationBellButton(iconColor: context.headingColor),
+          IconButton(
+            tooltip: 'Announcements',
+            icon: Icon(Icons.campaign_outlined, color: context.headingColor),
+            onPressed: () => context.push(Routes.announcementList),
+          ),
+          IconButton(
+            tooltip: 'Logout',
+            icon: Icon(Icons.logout_rounded, color: context.headingColor),
+            onPressed: () async {
+              await ref.read(authRepositoryProvider).signOut();
+              if (context.mounted) context.go(Routes.roleSelect);
+            },
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -84,6 +106,14 @@ class TeacherDashboardScreen extends StatelessWidget {
                 ),
                 _buildCard(
                   context,
+                  title: 'My Attendance',
+                  subtitle: 'GPS check-in',
+                  icon: Icons.location_on,
+                  color: Colors.redAccent,
+                  onTap: () => context.push(Routes.teacherCheckIn),
+                ),
+                _buildCard(
+                  context,
                   title: 'Homework',
                   subtitle: 'Upload assignments',
                   icon: Icons.assignment,
@@ -105,6 +135,30 @@ class TeacherDashboardScreen extends StatelessWidget {
                   icon: Icons.account_balance_wallet,
                   color: Colors.purple,
                   onTap: () => context.push(Routes.teacherSalary),
+                ),
+                _buildCard(
+                  context,
+                  title: 'Private Chat',
+                  subtitle: 'Doubt clearing',
+                  icon: Icons.chat_bubble_outline_rounded,
+                  color: Colors.teal,
+                  onTap: () => context.push(Routes.chatList),
+                ),
+                _buildCard(
+                  context,
+                  title: 'Timetable',
+                  subtitle: 'Class schedule',
+                  icon: Icons.calendar_month,
+                  color: Colors.indigo,
+                  onTap: () => context.push(Routes.userTimetable),
+                ),
+                _buildCard(
+                  context,
+                  title: 'Announcements',
+                  subtitle: 'Notices & alerts',
+                  icon: Icons.campaign,
+                  color: Colors.deepPurple,
+                  onTap: () => context.push(Routes.announcementList),
                 ),
               ],
             ),
@@ -139,14 +193,14 @@ class TeacherDashboardScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CircleAvatar(
-                  backgroundColor: color.withOpacity(0.1),
+                  backgroundColor: color.withValues(alpha: 0.1),
                   child: Icon(icon, color: color),
                 ),
                 const Spacer(),
                 Text(
                   title,
                   style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold),
+                      fontSize: 16, fontWeight: FontWeight.bold,),
                 ),
                 const SizedBox(height: 2),
                 Text(
