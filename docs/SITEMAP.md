@@ -3,20 +3,28 @@
 ## Navigation Overview
 
 ```
+Admin: Student Desk -> "Add Student" (form)  -> student + login + ACCESS CODE created
+                                              -> code shown (copy) and kept on the student's page
+Parent/student:
+
 App Launch
   └── SplashScreen
-        └── Role Selection
-              ├── ADMIN ──────────────────────────────────────────────┐
-              ├── TEACHER ─────────────────────────────────────────┐  │
-              └── STUDENT ──────────────────────────────────────┐  │  │
-                                                                │  │  │
-Auth Flow (shared OTP step, then diverges)                      │  │  │
-  Phone Entry → OTP Verify                                      │  │  │
-                  ├── Admin: Access Code → Password ────────────┼──┼──┘
-                  ├── Teacher: Access Code ─────────────────────┼──┘
-                  └── Student: Registration Form ──────────────┘
-                               or Password Login (returning)
+        └── WelcomeScreen  (Login only; EN / हिन्दी / मराठी switcher)
+              └── "Login" -> LoginScreen  /auth/login
+                    mobile number OR email  +  ACCESS CODE (or password)
+                    "Forgot password?" -> emailed code -> OtpScreen -> NewPasswordScreen
+                    │
+                    ▼  look up users.role
+                    ├── admin   -> Admin dashboard (no second step)
+                    ├── teacher -> Teacher dashboard (no second step)
+                    └── student -> active: Student dashboard
+                                   pending (legacy): waiting screen
+                                   no profile / rejected / banned: signed out
 ```
+
+There is no self-registration. Students exist only when the admin adds them
+(`create_student_account`); the student's access code is the password. Nobody
+chooses a role: the account decides.
 
 ---
 
@@ -25,14 +33,15 @@ Auth Flow (shared OTP step, then diverges)                      │  │  │
 | Route | Screen | Notes |
 |---|---|---|
 | `/` | SplashScreen | Checks session, redirects |
-| `/role-select` | RoleSelectionScreen | 3 role cards |
-| `/auth/phone` | PhoneEntryScreen | Shared for all roles |
-| `/auth/otp` | OTPVerificationScreen | Shared for all roles |
-| `/auth/admin-login` | AdminLoginScreen | Access code + password |
-| `/auth/teacher-login` | TeacherLoginScreen | Access code only |
+| `/role-select` | WelcomeScreen | Landing page: Login / New student, language switcher (route name kept for compatibility) |
+| `/auth/login` | LoginScreen | Single login for all roles: mobile or email + access code/password; "Forgot password?" sends an email code |
+| `/auth/new-password` | NewPasswordScreen | Choose a new password after an email-code login |
+| `/admin/settings/security` | AdminSecurityScreen | Admin changes own password (needs the current one) |
+| `/auth/otp` | OtpScreen | Enter the 6-digit code emailed to the person (email-code login only) |
 | `/auth/student-register` | StudentRegistrationScreen | Full registration form |
-| `/auth/student-login` | StudentPasswordScreen | Returning students |
+| `/auth/student-set-password` | StudentPasswordScreen | First login after approval (set password); router-enforced for active students without email |
 | `/auth/pending` | PendingApprovalScreen | Shown until admin approves |
+| `/notifications` | NotificationListScreen | Bell icon on all role dashboards; unread badge via `unreadNotificationCountProvider` |
 
 ---
 
@@ -213,6 +222,7 @@ Auth Flow (shared OTP step, then diverges)                      │  │  │
   │     Today's Timetable widget
   │     Announcements feed (general + staff)
   │
+  ├── /teacher/check-in          (own GPS attendance; auto-check on dashboard open)
   ├── /teacher/attendance
   │     Class selector (dropdown: Board + Standard)
   │     Date picker (default: today)
@@ -375,7 +385,7 @@ Auth Flow (shared OTP step, then diverges)                      │  │  │
 ```
 Download App
   → SplashScreen
-  → RoleSelectionScreen (Student)
+  → WelcomeScreen → Login / New student
   → PhoneEntryScreen
   → OTPScreen
   → StudentRegistrationScreen (form fill)
@@ -421,3 +431,20 @@ AdminDashboard
   → Background job runs promotion
   → Success screen with stats: X students promoted
 ```
+
+
+## Added screens (2026-10-22)
+
+| Route | Screen | Notes |
+|---|---|---|
+| `/teacher/check-in` | TeacherCheckInScreen | GPS check-in via `mark_teacher_present` |
+| `/admin/settings/academic-year` | PromotionScreen | CONFIRM -> password -> SMS OTP -> `promote_students` |
+| (pushed, not routed) | AttachmentViewerScreen | image/PDF viewer for homework & classwork attachments |
+| (dashboards) | Chat / Timetable / Announcements tiles, Logout | teacher + student; Backups + Academic Year tiles for admin |
+
+## Student onboarding screens (admin)
+
+| Route | Screen | Notes |
+|---|---|---|
+| `/admin/students/add` | AddStudentScreen | Admin adds a student + login; shows the generated access code afterwards |
+| `/admin/students/:id` | StudentDetailScreen | Now shows an "App login" card: login, access code (copy), "Generate a new code" |

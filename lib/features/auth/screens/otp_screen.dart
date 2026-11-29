@@ -9,6 +9,8 @@ import '../providers/auth_providers.dart';
 import '../../../core/constants/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/l10n_context.dart';
+import 'login_screen.dart' show roleDestination;
 import '../../../shared/widgets/app_logo_header.dart';
 import '../../../shared/widgets/primary_button.dart';
 
@@ -27,15 +29,21 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   bool _isLoading = false;
   int _resendSeconds = AppConstants.otpResendSeconds;
   Timer? _resendTimer;
-  late String _phone;
-  late String _role;
+  late String _email;
+  bool _forgot = false;
+
+  bool _initialised = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Runs again on every locale/theme change; only read the arguments and
+    // start the resend countdown once.
+    if (_initialised) return;
+    _initialised = true;
     final extra = GoRouterState.of(context).extra as Map<String, dynamic>?;
-    _phone = extra?['phone'] as String? ?? '';
-    _role = extra?['role'] as String? ?? 'student';
+    _email = extra?['email'] as String? ?? '';
+    _forgot = extra?['forgot'] as bool? ?? false;
     _startResendTimer();
   }
 
@@ -80,16 +88,28 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   }
 
   Future<void> _verifyOtp() async {
-    if (_otp.length != 6) return;
+    if (_otp.length != 6 || _isLoading) return;
     setState(() => _isLoading = true);
     try {
-      await ref.read(authRepositoryProvider).verifyOtp(_phone, _otp, _role);
+      final repo = ref.read(authRepositoryProvider);
+      // Tell the router this is a forgot-password sign-in BEFORE the session
+      // appears, so it does not redirect away from the next screen.
+      if (_forgot) ref.read(passwordRecoveryProvider.notifier).state = true;
+      // Unknown numbers become pending students; admin and teacher accounts
+      // already exist (created by the admin) and keep their own role.
+      final session = await repo.verifyEmailCode(_email, _otp);
+      // Do not invalidate the role/status providers here: they already
+      // recompute when the signed-in user changes, and invalidating while that
+      // refresh is running left them loading forever (stuck on the splash).
+      final role =
+          session == null ? null : await repo.fetchUserRole(session.user.id);
       if (!mounted) return;
-      _navigateAfterOtp();
+      _navigateAfterOtp(role);
     } catch (e) {
+      ref.read(passwordRecoveryProvider.notifier).state = false;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invalid OTP. Please try again.')),
+        SnackBar(content: Text(context.l10n.otpInvalid)),
       );
       for (final c in _controllers) {
         c.clear();
@@ -100,25 +120,37 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     }
   }
 
-  void _navigateAfterOtp() {
-    switch (_role) {
-      case 'admin':
-        context.go(Routes.adminLogin, extra: {'phone': _phone});
-        break;
-      case 'teacher':
-        context.go(Routes.teacherLogin, extra: {'phone': _phone});
-        break;
-      default:
-        context.go(Routes.studentRegister, extra: {'phone': _phone});
-        break;
+  /// After a code login: forgotten-password people choose a new password;
+  /// otherwise the account's own role decides the next step. Admin and
+  /// teacher go on to their access-code check; everyone else continues as a
+  /// student (the router sends new students to registration, pending ones to
+  /// the waiting screen and approved ones to their dashboard).
+  void _navigateAfterOtp(String? role) {
+    if (_forgot) {
+      context.go(Routes.newPassword, extra: {'role': role});
+    } else if (role == 'admin' || role == 'teacher') {
+      context.go(roleDestination(role));
+    } else {
+      context.go(Routes.studentDashboard);
+    }
+  }
+
+  Future<void> _resendOtp() async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(authRepositoryProvider).sendEmailCode(_email);
+      if (!mounted) return;
+      _startResendTimer();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.otpResent)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.sendCodeFailed)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final maskedPhone = _phone.length > 4
-        ? '${_phone.substring(0, _phone.length - 4)}XXXX'
-        : _phone;
+    final l10n = context.l10n;
 
     return Scaffold(
       body: SafeArea(
@@ -132,18 +164,20 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               const SizedBox(height: 40),
 
               Text(
-                'Verify OTP',
+                l10n.otpTitle,
                 style: AppTypography.cinzel(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.maroon,
+                  color: context.headingColor,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                'Enter the 6-digit code sent to $maskedPhone',
-                style:
-                    AppTypography.poppins(fontSize: 14, color: AppColors.brown),
+                l10n.otpSubtitle(_email),
+                style: AppTypography.poppins(
+                  fontSize: 14,
+                  color: context.bodyTextColor,
+                ),
               ),
               const SizedBox(height: 40),
 
@@ -163,7 +197,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               const SizedBox(height: 40),
 
               PrimaryButton(
-                label: 'Verify OTP',
+                label: l10n.otpVerify,
                 isLoading: _isLoading,
                 onPressed: _otp.length == 6 ? _verifyOtp : null,
               ),
@@ -172,19 +206,19 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               Center(
                 child: _resendSeconds > 0
                     ? Text(
-                        'Resend OTP in $_resendSeconds seconds',
+                        l10n.otpResendIn(_resendSeconds.toString()),
                         style: AppTypography.poppins(
                           fontSize: 13,
-                          color: AppColors.lightOutline,
+                          color: context.mutedTextColor,
                         ),
                       )
                     : TextButton(
-                        onPressed: _startResendTimer,
+                        onPressed: _resendOtp,
                         child: Text(
-                          'Resend OTP',
+                          l10n.otpResend,
                           style: AppTypography.poppins(
                             fontSize: 14,
-                            color: AppColors.maroon,
+                            color: context.headingColor,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -234,7 +268,7 @@ class _OtpBox extends StatelessWidget {
           style: AppTypography.poppins(
             fontSize: 22,
             fontWeight: FontWeight.w700,
-            color: AppColors.maroon,
+            color: context.headingColor,
           ),
           decoration: InputDecoration(
             counterText: '',

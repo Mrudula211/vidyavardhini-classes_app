@@ -14,8 +14,8 @@ class AppLogoHeader extends StatelessWidget {
       children: [
         Image.asset(
           'images/logo.png',
-          width: compact ? 40 : 52,
-          height: compact ? 40 : 52,
+          width: compact ? 56 : 88,
+          height: compact ? 56 : 88,
         ),
         const SizedBox(width: 12),
         Column(
@@ -26,7 +26,7 @@ class AppLogoHeader extends StatelessWidget {
               style: AppTypography.cinzel(
                 fontSize: compact ? 14 : 17,
                 fontWeight: FontWeight.w700,
-                color: AppColors.maroon,
+                color: context.headingColor,
                 letterSpacing: 0.5,
               ),
             ),
@@ -35,7 +35,7 @@ class AppLogoHeader extends StatelessWidget {
               style: AppTypography.cinzel(
                 fontSize: compact ? 12 : 14,
                 fontWeight: FontWeight.w400,
-                color: AppColors.brown,
+                color: context.bodyTextColor,
               ),
             ),
           ],

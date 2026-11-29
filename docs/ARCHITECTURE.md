@@ -107,7 +107,7 @@ features/admin/students/
 
 ```
 /                           → SplashScreen
-/role-select                → RoleSelectionScreen
+/role-select                → WelcomeScreen (landing; replaced the role-card screen)
 /auth/phone                 → PhoneEntryScreen
 /auth/otp                   → OTPScreen
 /auth/admin-code            → AdminCodeScreen
@@ -138,16 +138,49 @@ Shell widgets wrap feature screens with role-appropriate navigation bars.
           Phone → OTP → Supabase OTP verification
                               ↓
           [Admin]  → check access_code hash → check password hash
-          [Teacher]→ check access_code hash
+          [Teacher]→ the 6-digit access code is the password (no second step)
           [Student]→ check pending/active status
                               ↓
           Store Session in Hive (encrypted) for auto-login
                               ↓
           GoRouter redirect logic reads authStateProvider
           → routes to correct shell
+          → student: also gates on status (pending / rejected / banned)
+            and forces StudentPasswordScreen when email is unset
 ```
 
 Role is stored in the `users` table and embedded in JWT via a Supabase Auth hook (PostgreSQL function).
+
+### 3.1 Unified login (as built)
+
+There is no role picker and **no SMS**. `WelcomeScreen` -> `LoginScreen`: mobile number or email (`LoginIdentifier.parse` decides which) + password. For students the password is their **access code**. "Forgot password?" emails a one-time code (`OtpScreen`) and then offers `NewPasswordScreen`. After sign-in the app reads `users.role` and `roleDestination()` decides the next step.
+
+**Accounts are created by the admin only** (no self-registration; turn off "Allow new users to sign up" in Supabase):
+- Student: `create_student_account` (admin RPC) creates the login (phone and/or email, password = a generated 8-character access code), the `users` row, the active `student_profiles` row with the next STU id, the enrolment for the current year, the fee structure, and a readable copy of the code in `student_access_codes` (admin-read-only RLS) so the admin can show/share it. `regenerate_student_access_code` replaces a lost code.
+- Teacher: `create_teacher_profile` (the app sends the 6-digit access code as the password; the old hash row in `private.teacher_access_codes` is no longer used) and `admin_reset_user_password` to give a new code. Admin: seeded; logs in with the password only and changes it on the Security screen.
+- `admin_reset_user_password` for any forgotten password.
+
+**Trade-off:** the access code is stored readable for the admin (so it can be shown again) — it is protected by RLS, but it is not hashed-only like a normal password. Codes are 8 characters from a 31-symbol alphabet (about 40 bits), regenerated on request.
+
+**Staying logged in:** Supabase persists the session on the device, so people stay logged in across restarts until they log out. The app also remembers (`SessionStore`, Hive box `settings`) the last known role/status, so a restart or a patchy connection never makes a logged-in person look logged out. Logout clears all of it.
+
+**Teachers:** their 6-digit access code is the password, so there is no app-only second step to bypass (this closes the earlier limitation). Trade-off: a 6-digit code has 1,000,000 combinations, so it relies on Supabase's sign-in rate limits; the admin can reset it any time from the teacher's profile.
+
+The router is built once (`refreshListenable`), never rebuilt on provider changes.
+
+`appRouterProvider.redirect` is the single gate (pure function `decideRedirect`): no session -> auth screens only; session without a known role -> Welcome (never the splash); students: no profile / rejected / banned -> signed out, pending (legacy) -> waiting screen, active -> app; **admin and teacher must pass their access-code step** (`adminAuthenticatedProvider` / `teacherAuthenticatedProvider`, cleared on logout or account switch) before reaching any other screen; role-prefixed routes are role-checked; `/auth/new-password` is allowed for any signed-in role. `currentUserIdProvider` makes the user/role/status providers react to login and logout.
+
+### 3.2 Localization
+
+Flutter `gen-l10n`: `lib/l10n/app_{en,hi,mr}.arb` -> generated `AppLocalizations`; use `context.l10n.<key>` (`lib/l10n/l10n_context.dart`). The chosen language is stored in Hive box `settings` (`localeProvider`); `LanguageSwitcher` is on the welcome, login and registration screens. Parent/student-facing screens are translated; admin and teacher working screens remain English (staff sign-in verification screens are translated). Dates and month names use the active locale. Add a string by adding it to the ARB files (`test/l10n/arb_completeness_test.dart` fails if hi/mr drift from en).
+
+`NotificationService` registers FCM, saves `users.fcm_token` (including on auth state change), and exposes foreground/background handlers. Dashboards use `NotificationBellButton` with an unread badge backed by `unreadNotificationCountProvider`.
+
+### Offline & cache
+
+- `CacheService` (Hive box `app_cache`) stores JSON list payloads with TTL.
+- Read repositories for announcements, homework, student attendance (month), and student fees use `fetchWithCacheFallback` so a failed network call returns last-good cache when available.
+- `connectivityStatusProvider` / `isOnlineProvider` drive a global `OfflineBanner`; write screens call `guardOnline()` before mutating.
 
 ---
 
@@ -291,6 +324,10 @@ chat-files/              (private — accessible to room members only)
   {room_id}/{message_id}/{filename}
 ```
 
+### 6.1b Attachment storage (implemented)
+
+Private buckets `homework-attachments` and `classwork-attachments` (20 MB limit). Object path `<teacher_uid>/<timestamp>_<filename>`; `*_attachments.file_url` stores that path (not a URL). Teachers may upload only into their own folder; reads are allowed when the caller can read the matching attachment row (teacher owner, admin, students of the class). The app views files through 1-hour signed URLs (`StorageService.signedUrl`).
+
 ### 6.2 Upload Flow
 
 ```
@@ -333,6 +370,9 @@ SELECT cron.schedule(
 ---
 
 ## 8. Geofencing Architecture
+
+**As built:** the phone only supplies a GPS position. `mark_teacher_present(lat, lng)` (SECURITY DEFINER) computes the haversine distance to `geofence_settings` and records `teacher_attendance` itself, never overwriting leave/holiday/manual corrections. Triggers: the check-in screen (button + auto on open) and a silent once-per-session attempt when the teacher dashboard opens. Background (app closed) auto-marking is not implemented. The original sketch follows.
+
 
 ```
 Teacher opens app or app is in background
@@ -411,10 +451,20 @@ Historical data queries (admin only) accept an `academicYearId` parameter. Stude
 
 | Function | Trigger | Purpose |
 |---|---|---|
-| `monthly-fee-generate` | pg_cron: 1st of month, 00:01 | Create monthly_fees records for all active students |
-| `fee-reminder-push` | pg_cron: 10th of month, 09:00 | Push notification to pending/partial fee students |
-| `send-push` | DB webhook on notifications insert | Send FCM push via Firebase Admin SDK |
-| `backup-trigger` | pg_cron: daily 02:00 | Dump and store backup to Storage |
+| `send-push` | `notifications` INSERT trigger → pg_net | Send FCM (HTTP v1) push; stamps `sent_at`; clears dead `fcm_token`s |
+| `backup-trigger` | `backup_logs` INSERT (pending) trigger → pg_net | Dump all tables to JSON in private `backups` bucket; 30-day retention |
+
+Implemented in `supabase/functions/` and wired by `supabase/migrations/008_automation.sql`.
+Edge Functions are deployed with `--no-verify-jwt` and authenticate callers with the
+`x-automation-secret` header (Vault secret `automation_secret` ↔ function secret `AUTOMATION_SECRET`).
+
+Pure-SQL pg_cron jobs (UTC; IST = UTC+5:30):
+
+| Job | Schedule | Action |
+|---|---|---|
+| `monthly-fee-generate` | `1 0 1 * *` | `generate_monthly_fees_for_month(month, year)` |
+| `monthly-fee-reminder` | `30 3 10 * *` (09:00 IST) | `queue_fee_reminders()` inserts notifications → push trigger |
+| `daily-backup` | `30 20 * * *` (02:00 IST) | inserts pending `backup_logs` row → backup trigger |
 
 ---
 

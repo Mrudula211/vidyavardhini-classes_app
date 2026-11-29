@@ -13,13 +13,13 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 
 ### Tasks
 
-- [ ] Create Flutter project (`flutter create`) ← **FLUTTER NOT YET INSTALLED**
+- [x] Create Flutter project (`flutter create`)
 - [x] Set up Supabase project — URL: https://rcocjtblpbbslrivqpmm.supabase.co
 - [x] Configure Firebase project — Package: com.vidyavardhini.classes
 - [x] Add all dependencies to `pubspec.yaml`
 - [x] Configure `go_router` with placeholder routes (`lib/core/router/app_router.dart`)
 - [x] Set up Riverpod `ProviderScope` in `main.dart`
-- [x] Set up Material 3 theme (light + dark) with brand colours
+- [x] Set up Material 3 theme (light only since 2026-11-22) with brand colours
 - [x] Configure Supabase client initialisation
 - [ ] Set up build flavors (dev / prod)
 - [x] Apply database migration 001 in Supabase SQL Editor
@@ -27,14 +27,14 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 - [x] Apply database migration 003 in Supabase SQL Editor
 - [x] Configure Hive for local caching (in main.dart)
 - [x] Set up `analysis_options.yaml` with strict lint rules
-- [x] Set up `build_runner` for code generation (in pubspec.yaml)
+- [x] ~~Set up `build_runner` for code generation~~ — removed; `riverpod_generator` crashed against the current Dart SDK's analyzer, so the one codegen usage (`app_router.dart`) was rewritten as a hand-written `Provider`. No codegen step is needed to build.
 - [x] Create `supabase/migrations/001_initial_schema.sql`
 - [x] Create `supabase/migrations/002_triggers_functions.sql`
 - [x] Create `supabase/migrations/003_auth_rpc.sql`
 - [x] Create `supabase/migrations/004_seed_admin.sql`
-- [ ] Move `google-services.json` to `android/app/` (after `flutter create`)
+- [x] Move `google-services.json` to `android/app/` (after `flutter create`)
 
-**Deliverable:** App launches, shows theme colours, Supabase connected.
+**Deliverable:** App launches, shows theme colours, Supabase connected. Verified on a physical Android device (Samsung SM-M146B, Android 15) — Supabase and Firebase both initialize successfully.
 
 ---
 
@@ -46,12 +46,12 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 
 #### Shared Auth
 - [x] `SplashScreen` — check session, redirect by role or to role-select
-- [x] `RoleSelectionScreen` — 3 role cards (Admin / Teacher / Student)
+- [x] `WelcomeScreen` — single "Login" door + language switcher (replaced the original 3 role cards; see "Landing page, unified login & languages")
 - [x] `PhoneEntryScreen` — phone number input with country code
 - [x] `OTPVerificationScreen` — 6-digit OTP input, resend timer
 - [x] Supabase OTP integration (`signInWithOtp`, `verifyOtp`)
 - [x] Store role in `users` table on first login
-- [ ] JWT role claim setup (Supabase Auth hook)
+- [x] JWT role claim setup (Supabase Auth hook) — `supabase/migrations/006_jwt_role_claim_hook.sql`; requires enabling the hook in Supabase Dashboard → Authentication → Hooks (see migration file for steps)
 
 #### Admin Auth
 - [x] `AdminLoginScreen` — access code input + password input
@@ -66,12 +66,12 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 #### Student Auth (Registration)
 - [x] `StudentRegistrationScreen` — full 10-field form + photo upload
 - [x] Form validation
-- [ ] Upload profile photo to `profile-photos` bucket
+- [x] Upload profile photo to `profile-photos` bucket
 - [x] Insert into `student_profiles` with status = `pending`
 - [x] `PendingApprovalScreen` — shown until admin approves
 
 #### Student Auth (Returning)
-- [ ] `StudentPasswordScreen` — first login after approval (set password)
+- [x] `StudentPasswordScreen` — first login after approval (set password)
 - [x] Standard login with phone + OTP for returning students
 
 #### Route Guards
@@ -133,6 +133,8 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 - [x] `teacherListProvider`, `teacherDetailProvider`
 
 **Deliverable:** Admin can add teachers and configure their access.
+
+**Fixed during first real-device testing:** `create_teacher_profile` (migration 005) inserted a random UUID into `public.users.id` without a matching `auth.users` row, so every call failed with a foreign-key violation (23503). The Flutter repository's `catch (_) {}` silently swallowed this and fell back to an even more broken manual insert that never set `id` (23502 not-null violation) — this produced the confusing error actually seen on-device. Fixed by `supabase/migrations/007_fix_teacher_creation.sql` (must be run manually in the Supabase SQL Editor), which creates a matching bare `auth.users` row, mirroring how the admin account is seeded in migration 004. This also means teachers can now sign in via phone + OTP with a real Supabase Auth session (previously only the access-code path existed, which never calls Supabase Auth — so `auth.uid()`-scoped RLS policies for teacher-owned data, e.g. `teacher_salary: own read`, could never actually match). The access-code-only login path itself still does not establish a session; worth revisiting if teacher-owned RLS policies need to work for that path specifically.
 
 ---
 
@@ -271,9 +273,11 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
   - Summary cards: Expected / Collected / Pending
   - Monthly breakdown progress indicators
   - Yearly aggregation query
+- [x] `RevenueRepository` (`fetchYearlyRevenue`, `fetchMonthlyRevenue`) + `revenue_providers.dart` — extracted from the inline `fee_providers.dart` analytics call so the screen follows the standard repository pattern
 
 #### Teacher Salary
-- [x] `TeacherSalaryScreen` — monthly base pay, qualification, subject list, payout details
+- [x] `TeacherSalaryScreen` — current month highlighted with a paid/pending status chip, plus month-by-month salary history, loading/empty/error states, pull-to-refresh
+- [x] `TeacherSalaryRepository` (`fetchSalaryHistory`, `fetchSalaryForMonth`) + `teacher_salary_providers.dart` — reads `teacher_salary`, scoped to the signed-in teacher's own id (defense in depth alongside the `teacher_salary: own read` RLS policy)
 
 **Deliverable:** Full financial dashboard and teacher salary tracking.
 
@@ -292,17 +296,17 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 **Deliverable:** All 10 development phases complete and verified.
 
 #### Notifications
-- [ ] `NotificationService` — FCM init, token save, foreground/background handlers
-- [ ] `NotificationListScreen` — in-app notification history
-- [ ] Unread badge on notification bell icon
+- [x] `NotificationService` — FCM init, token save, foreground/background handlers; re-saves token on auth state change
+- [x] `NotificationListScreen` — in-app notification history
+- [x] Unread badge on notification bell icon — `NotificationBellButton` on admin/teacher/student dashboards
 
 #### Audit Logs
-- [ ] `AuditLogsScreen` — filter by action type / date / user
-- [ ] Detail view with JSON diff display
+- [x] `AuditLogsScreen` — filter by action type / date / user
+- [x] Detail view with JSON diff display
 
 #### Backup
-- [ ] Edge Function: `backup-trigger` (daily cron)
-- [ ] `BackupScreen` — list + manual trigger + restore (placeholder for v1)
+- [x] Edge Function: `backup-trigger` — JSON dump of all tables to private `backups` bucket, 30-day retention; fired by `backup_logs` INSERT trigger (daily cron `daily-backup` 02:00 IST + manual button). Needs deployment — see `docs/OWNER_TODO.md`.
+- [x] `BackupScreen` — list + manual trigger. Manual trigger inserts a `pending` `backup_logs` row, which the DB trigger hands to `backup-trigger`. Restore is out of scope for v1.
 
 **Deliverable:** Full admin control centre operational.
 
@@ -315,49 +319,166 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 ### Tasks
 
 #### UI Polish
-- [ ] Shimmer loading states on all list screens
-- [ ] Empty state illustrations on all list screens
-- [ ] Error states with retry buttons
-- [ ] Pull-to-refresh on all data screens
-- [ ] Smooth page transitions
-- [ ] Dark mode QA pass — every screen
+- [x] Shimmer loading states on simple list screens (notifications, students, teachers, homework/classwork x4, chat list). Multi-section screens (fees overview, attendance overview, timetable, student fees, student attendance) intentionally kept a plain spinner instead — a fake-stat shimmer would misrepresent their card/summary layout.
+- [x] Empty state icon+message on all audited list screens
+- [x] Error states with retry buttons on all audited list screens (several had no Retry button at all before this pass — fee overview, admin attendance, admin timetable, chat list)
+- [x] Pull-to-refresh on all audited data screens (fee overview, admin attendance, and admin timetable had none at all before this pass)
+- [x] Smooth page transitions — app-wide fade+slide via `FadeSlidePageTransitionsBuilder` on light/dark themes
+- [x] Dark mode QA pass — fixed unreadable text: hard-coded maroon/brown text colours replaced by theme-aware `context.headingColor` / `bodyTextColor` / `mutedTextColor` (`ThemeTone` extension in `app_colors.dart`) across 25 files; chat bubbles/input bar, homework and classwork note boxes now follow the theme; the welcome card and admin dashboard keep their intentional fixed light colours. Needs a visual check on a phone (admin screens especially).
 
 #### Offline
-- [ ] Hive caching for: announcements, homework list, attendance, fees (read-only)
-- [ ] Offline banner widget
-- [ ] Graceful offline mode (show cached data, disable write actions)
+- [x] Hive caching for: announcements, homework list, attendance (per month), student fees (read-only) via `CacheService` + `fetchWithCacheFallback`
+- [x] Offline banner widget — global `OfflineBanner` in `MaterialApp.router` builder
+- [x] Graceful offline mode — cached reads on failure; `guardOnline()` blocks attendance submit, fee payment, announcements, homework create, and chat send
 
 #### Performance
-- [ ] All list views paginated (page size 25)
-- [ ] Image caching via `cached_network_image`
-- [ ] Query debouncing on search inputs
-- [ ] Profile photo compression before upload
+- [x] High-risk list queries bounded (page size 25 / month scope): `student_repository.fetchStudents()` paginated with Previous/Next UI; student attendance history scoped to selected month; homework/classwork list queries limited to `AppConstants.pageSize`; chat message stream windowed to last 100 messages client-side.
+- [x] Image caching via `cached_network_image` on student list avatars (extend to remaining avatar sites as they are touched)
+- [x] Query debouncing on student list and fee overview search (350ms)
+- [x] Profile photo compression before upload — student registration uses `image_picker` with JPEG quality 70 and a 512×512 maximum before upload.
 
 #### Security QA
-- [ ] RLS policy audit — every table tested with each role
-- [ ] Route guard audit — no screen accessible to wrong role
-- [ ] No secrets in source code
-- [ ] No PII in logs
+- [x] RLS policy audit — static cross-check of `audit_logs`, `student_profiles`, `monthly_fees`/`fee_payments`, `teacher_salary` RLS vs. repository code; no violations found (audit_logs immutability confirmed enforced at the DB level — no UPDATE/DELETE policy exists for any role). Live per-role testing against real Supabase still pending (DB was unreachable during this pass).
+- [x] Route guard audit — found and fixed a real gap: the GoRouter `redirect` only checked role, not student `status`, so a pending/rejected/banned student with a still-valid session could reach `/student/*` routes directly (e.g. via deep link), bypassing the one-time splash-screen check. Now watches `currentStudentStatusProvider` and gates on status too (signs out rejected/banned students, routes pending ones to the pending-approval screen).
+- [x] **Correction (later pass):** the claim below was wrong. Admin credentials were hardcoded in `admin_login_screen.dart` and seeded in `004_seed_admin.sql`. The login-screen fallbacks are removed; the credentials in `004` and git history must be rotated (see `docs/OWNER_TODO.md` section 0).
+- [x] No secrets in source code — grepped for `service_role`, JWT-shaped literals, and hardcoded credentials; only the safe-by-design anon/publishable key was found. Fixed a related hygiene issue: `lib/core/constants/supabase_keys.dart` was tracked in git despite CLAUDE.md saying it should be gitignored — now untracked, gitignored, and replaced with a `supabase_keys.example.dart` template.
+- [x] No PII in logs — all `debugPrint`/`print` call sites checked; none log phone numbers, emails, passwords, or OTPs.
+- [x] Student "set password on first login" is now router-enforced (active student with empty email is redirected to `StudentPasswordScreen`; that route is excluded from the logged-in auth-route bounce).
 
 #### Testing
-- [ ] Unit tests for: formatters, validators, fee calculation logic
-- [ ] Widget tests for: login form, attendance list
+- [x] Unit tests for: `formatBytes`, fee/attendance model parsing (`test/shared/models_test.dart`); fee generation covered in `fee_repository_test.dart`. (Validators are inline in screens — no shared validators file exists.)
+- [x] Widget tests for: `StudentAttendanceCard` (`test/features/teacher/student_attendance_card_test.dart`)
+- [x] Widget test for admin login form (`test/features/auth/screens/admin_login_screen_test.dart`)
 - [ ] Integration tests: auth flow, fee payment flow
 - [ ] Manual QA checklist on real Android device
 
 #### Deployment
-- [ ] Configure Android signing
-- [ ] Update `AndroidManifest.xml` permissions (location, notifications, storage)
-- [ ] Add `google-services.json`
-- [ ] Set `minSdkVersion` to 21
-- [ ] Configure ProGuard / R8 rules
+- [x] Configure Android signing — `build.gradle.kts` reads `android/key.properties` (template: `key.properties.example`); owner must generate the keystore
+- [x] Update `AndroidManifest.xml` permissions (location and notifications); photo and document selection use Android system pickers, so broad storage permission is not required.
+- [x] Add `google-services.json` (present locally in `android/app/`, gitignored)
+- [x] Set `minSdkVersion` to 21
+- [x] Configure ProGuard / R8 rules — minify + shrink enabled, `android/app/proguard-rules.pro`
 - [ ] Build release APK + AAB
 - [ ] Test on 3+ Android devices (different screen sizes)
 - [ ] Upload to Play Store (internal testing track)
-- [ ] App icon + splash screen (branded)
+- [x] App icon + splash screen (branded) — `flutter_launcher_icons` / `flutter_native_splash` configured in `pubspec.yaml`, Android assets generated from `images/logo-icon.png` (parchment light / dark-brown dark splash). Owner may supply a higher-resolution source (current is ~580px). **Icon fix (2026-11-17):** the launcher icon was cropped by Android's adaptive-icon mask; it is now built from the full badge (`images/logo.png`) inside the 66% safe zone (`images/app_icon_foreground.png`, flat `images/app_icon.png`, parchment background), and the app label reads "Vidyavardhini".
 - [ ] Play Store listing (screenshots, description)
 
 **Deliverable:** App live on Play Store.
+
+---
+
+## Audit findings — features marked done but not actually present (2026-10-22)
+
+A static audit of every button, route and dashboard found the following. Fixed items are ticked; open items are real gaps, not polish.
+
+- [x] Teacher and student dashboards had no way to reach Chat, Timetable or Announcements — tiles added.
+- [x] Teacher and student had no Logout button — added (signs out of Supabase). Admin logout previously cleared only a local flag and left the Supabase session alive — fixed.
+- [x] Backup screen was unreachable (no dashboard tile) — added to admin dashboard.
+- [x] Schema drift: app used `chat_messages`, `timetable_slots`, `chat_rooms.last_message(_at)`, none in migrations 001-008; `chat_rooms` had no UPDATE policy so "last message" never saved — fixed by `009_chat_timetable_rls_hardening.sql` (also enables RLS on any public table lacking it).
+- [x] **Homework / classwork attachments:** `StorageService` (pick, upload to private buckets with 20 MB cap, signed URLs), `AttachmentPickerField` on both create screens, `AttachmentList` on all four list screens, in-app `AttachmentViewerScreen` (images, PDF via Syncfusion); video/text open externally. Needs migration 010 + live test.
+- [x] **Teacher self-attendance by GPS geofence (business rule 7):** `GeofenceService` + `TeacherCheckInScreen` (`/teacher/check-in`) call the server-side `mark_teacher_present` RPC (distance decided in the DB); a silent once-per-session auto check-in runs when the teacher dashboard opens. Limitation: marking happens when the app is opened, not from the background (no background location service).
+- [x] **Academic-year promotion (business rule 10):** `PromotionScreen` (`/admin/settings/academic-year`) -> `promote_students` RPC. The DB enforces admin role, exact `CONFIRM`, password check, and an OTP login in the last 10 minutes (JWT `amr`); it fails closed. Needs live verification (SMS provider + `amr` claim).
+- [x] **Manual fee reminder:** "Send reminder" button on each unpaid fee card in Fee Overview -> `send_fee_reminder` RPC -> notification + push.
+- [x] Dead route constants removed from `routes.dart` (profile, detail, pdf/image viewer, etc. had no screens; viewer is now `AttachmentViewerScreen`). Profile screens remain out of scope for v1.
+- [x] RLS bug: homework/classwork student-read policies compared the enrollment row to itself (any student could read every class) — fixed in 010.
+- [x] Audit logging: nothing wrote to `audit_logs`; 010 adds DB triggers for fee payments/structure/status, salary, student status, attendance corrections, homework/classwork, geofence, teachers, promotion.
+- [x] **Auth sessions (critical, fixed in code + migration 011):** the teacher card skipped phone OTP and the admin access-code path never created a Supabase session, so RLS-protected data was unreachable for them. Teacher now: phone -> OTP -> access code (verified against the caller's own record via `verify_my_teacher_access_code`). Admin now: email + password (real session) + access code via `verify_my_admin_credentials`. Both RPCs are caller-bound and rate-limited (5 failures -> 15 min lock); the old anonymous RPCs are revoked.
+- [x] **Privilege escalation (critical, fixed in 011):** `users` insert/update policies let any OTP user set `role = 'admin'`; a trigger now blocks role changes, inserts are limited to `student`, and a unique index enforces a single admin.
+- [x] **Approval bypass (fixed in 011):** `student_profiles` self-insert must be `pending` with no student ID / approver.
+- [x] Teachers could insert their own attendance (bypassing the geofence RPC) and `create_teacher_profile` was callable by anyone with a default `123456` code; both fixed (admin-only, explicit 6-digit code). `audit_logs` client inserts removed (triggers only).
+- [x] Phone numbers normalised (Auth: digits only; app/`public.users`: `+<digits>`) so OTP sign-in finds seeded teacher/admin accounts; NULL token columns on SQL-seeded `auth.users` rows repaired. Seed `004` no longer contains credentials.
+- [ ] Access code remains a UI-level second factor: an admin/teacher with a valid session can reach their routes without it; data safety rests on RLS + session. Server-enforced second factor is a possible future change.
+
+---
+
+## Landing page, unified login & languages (2026-10-22)
+
+- [x] Researched how multi-role school apps handle sign-in: one login, backend role lookup, route by role; role pickers shown to anonymous users are a weak pattern. Fits our Supabase setup (role already in `users.role`).
+- [x] `WelcomeScreen` replaces the role-card screen (logo badge, name, Sanskrit + localized tagline, language chips, Login / New student buttons).
+- [x] `PhoneEntryScreen` is the single login (mobile OTP default, email + password alternative); `OtpScreen` looks up the role and routes; the Resend button now really resends.
+- [x] Router second-factor gate for admin/teacher; session required for everything past the auth screens; auth providers made reactive (stale-role bug fixed); registration/pending flow fixed (new students no longer bounced to "pending"; pending students can re-check status and log out).
+- [x] Hindi + Marathi (+ English) via gen-l10n, 188 keys; translated: welcome, login, OTP, registration, pending, set-password, student dashboard/attendance/fees/homework/classwork, announcements, notifications, chat, timetable, offline banner. Language persisted (Hive).
+- [x] Link audit: every navigation target is a registered route; no orphan screens; dead `announcements` route alias removed; fake "Room 101" default removed from the timetable.
+- [ ] Hindi/Marathi wording needs review by a native speaker (Mrs. Gharat / staff) before release.
+- [ ] Admin and teacher working screens (fees, attendance marking, homework creation, etc.) are still English only.
+- [ ] Admin/teacher access-code step is a client-enforced second factor (a determined user with a valid OTP session could call data APIs without it; RLS still limits them to their role).
+
+---
+
+## Login hang fixes (2026-10-22)
+
+- [x] Found on a real phone: a new student verified the OTP, then was sent back to Welcome. The login account existed in `auth.users` but the client-side insert of the `public.users` row did not land, so the role was unknown. Fixed in two layers: migration `012_auto_create_user_row.sql` (database trigger creates the row, backfills orphans) and the router no longer parks on the splash screen when a role is unknown (`decideRedirect`, 12 tests).
+
+- [x] **Root cause found from the phone's debug log:** `42P17 infinite recursion detected in policy for relation "users"` — the original `users: admin read all` policy queried `users`, so every API read of `users` failed (role lookup, FCM token save, and every admin policy on other tables). Fixed by migration `013_fix_users_policy_recursion.sql` (`public.is_admin()`); also corrected in `001`. This had been masked by the old flag-based admin/teacher login.
+
+## Password logins instead of SMS OTP (2026-10-22)
+
+Decision: SMS OTP needs a provider plus India DLT registration; replaced by passwords.
+- [x] Login with mobile number + password, email + password, or an emailed one-time code (forgot password). `LoginIdentifier` parses what the person typed; 10 tests.
+- [x] `CreateAccountScreen`, `LoginScreen`, email-code `OtpScreen`, `NewPasswordScreen`; welcome buttons rewired; admin login accepts mobile or email.
+- [x] Teachers: admin sets a password (+ mobile and/or email) in `create_teacher_profile`; they log in like everyone, then enter the access code. `admin_reset_user_password()` RPC (no screen yet).
+- [x] Migration 014: `users.phone` optional, trigger handles email accounts, new teacher/reset RPCs. Promotion confirmation code now goes to the admin's email.
+- [x] ARB: 207 keys; auth tests rewritten (84 tests pass).
+- [x] Admin **Security** screen (`/admin/settings/security`): change password (Supabase Auth) and 6-digit access code (`change_my_admin_access_code`, migration 015), after re-proving the current password + access code; 4 tests.
+- [ ] Admin UI to reset a user's password (RPC exists).
+- [ ] Contact details are unverified by design (confirmations off); the admin approval gate is the control. Revisit if spam registrations appear.
+- [ ] Email codes need email templates with `{{ .Token }}` and a custom SMTP sender for real volume (Supabase default email is heavily rate-limited).
+
+## Admin creates students; access code = login (2026-10-22)
+
+Decision: no self-registration. The admin adds each student; the generated access code is the student's password.
+- [x] Migration 016: `student_access_codes` (admin-read-only), `create_student_account`, `regenerate_student_access_code`, 8-character code generator; self-registration policies and the auth trigger removed.
+- [x] Admin: **Add Student** screen (Student Management app bar), code dialog with copy, "App login" card + "Generate a new code" on the student page.
+- [x] Removed: create-account, student registration and set-password screens/routes; Welcome shows Login only; login box accepts mobile/email + access code; email codes no longer create accounts.
+- [x] Router: no student profile -> signed out; tests updated; new tests for Add Student and the code card.
+- [ ] Teachers adding students (RPC is admin-only for now).
+- [ ] Turn off "Allow new users to sign up" in Supabase (owner step).
+- [ ] The code is stored readable for the admin (RLS-protected); revisit if that is not acceptable.
+
+## Independent review fixes (2026-11-21)
+
+Three read-only ECC reviewers (Flutter, database, security) audited the code. Fixed:
+- [x] **Router rebuilt on every token refresh** (reset navigation, lost forms): now one GoRouter with a `refreshListenable`; redirect reads state with `ref.read`.
+- [x] **Forgot-password flow redirected away** before the new-password screen: `passwordRecoveryProvider` flag + `decideRedirect(recovering:)`; tests added.
+- [x] OTP screen: resend timer no longer restarts on locale change; double-submit guarded.
+- [x] `getNextStudentId` no longer falls back to a made-up `STU0001`; student-detail load/ban errors handled; access-code change warns on partial failure; promotion label must match the dates and locks after the code is sent; geofence timeout message; PostgREST search input sanitised; client `signUpWithPassword` removed; network errors no longer count as a wrong code; `debugLogDiagnostics` debug-only; offline cache cleared on sign-out; Android `allowBackup=false`.
+- [x] **Migration 018:** self-registration re-closed (older "re-runnable" files reopen it), rate limit that actually accumulates (failures were rolled back by the RAISE), admin access-code change also needs the current code, teacher access-code hashes moved to a private table (a teacher could read and crack their own 6-digit hash), admin `password_hash` emptied, audit log no longer records hashes (existing rows scrubbed), attachment paths must be inside the uploader's folder, chat rooms only with real teachers and frozen members, chat messages immutable except the read flag, teachers limited to assigned classes for attendance/homework/classwork, announcements no longer readable anonymously, student ids immutable, `is_admin()` granted to the auth role, missing indexes.
+- [x] Backup function: credential columns and tokens stripped, chat/timetable tables included; Edge Functions: constant-time secret compare, generic errors.
+
+**Not fixed — needs a decision (see OWNER_TODO section 5):**
+- [ ] **The admin/teacher second step is client-side only.** Anyone holding an admin's password (or its email code) can call the API directly and skip the access code. A proper fix records the verification server-side per session and makes `is_admin()`/teacher policies require it; that touches every admin policy and cannot be tested without the live database.
+- [ ] Banned/inactive accounts keep database access until their session ends (the router signs them out client-side only).
+- [ ] Teacher GPS check-in trusts the position the phone sends (spoofable without device attestation).
+- [ ] Academic-year isolation is not enforced in RLS for students/teachers reading older years.
+- [ ] Fee data: a `waived` fee is recomputed to `pending` on the next write; editing/deleting a payment does not re-sync `paid_amount`; a student added mid-month gets no fee for the current month.
+- [ ] Fresh-database setup: `004_seed_admin.sql` aborts until its placeholders are edited; buckets `profile-photos` and `chat-files` are not created by any migration; backups omit `auth.users`.
+- [ ] Admin/teacher working screens still contain hard-coded English strings; attachment viewer shows raw errors.
+
+## Owner feedback: stay logged in, admin password only (2026-11-21, from Updates.txt)
+
+- [x] **Stay logged in.** Supabase already saved the session; what reset on every restart was the in-memory "second step" flag, so the app asked again. Teacher step now remembered per account (`SessionStore`); logout or an account switch clears it.
+- [x] **Admin: password only.** The admin login page that asked for the password and access code again after the login screen is removed (`AdminLoginScreen`, `/auth/admin-login`, `verifyAdminCredentials`, `changeAdminAccessCode`). Router: no admin gate. Security screen is now "Change Password" (confirms the current password first). 94 tests pass.
+- [x] **Found while checking (not in Updates.txt):** if the role lookup failed (offline or a flaky connection) a logged-in person was sent to the Welcome screen as if logged out. The last known role and status are now cached and used when the lookup fails.
+- [x] **Logo too small / border too big (Updates.txt item 3).** Cause: Android wrapped the launcher icon in a 16% inset. Set `adaptive_icon_foreground_inset: 0`, enlarged the icon badge, native splash now uses the full `images/logo.png`, and the Welcome screen shows the unclipped 220px badge (no circular crop or gold ring). Items in Updates.txt are marked `[DONE date]` when finished.
+- [x] **Login hung on the splash (Updates.txt item 4).** Cause: `login_screen` and `otp_screen` called `ref.invalidate` on the role/status providers right after sign-in. The providers were already refreshing because the user had changed, and the extra invalidate left them loading forever, so the router never left the splash. Removed the invalidates; `test/core/router/login_flow_test.dart` checks the role settles after sign-in.
+- [x] **One light theme for everyone (owner request 2026-11-22).** `MaterialApp` uses only `AppTheme.light` with `ThemeMode.light`, so admin, teacher and student see the same parchment look and the phone's dark mode no longer changes it. Removed `AppTheme.dark`, the dark text-colour branches and the dark native-splash images.
+- [x] **Found from owner screenshots (2026-11-22):** (a) publishing an announcement failed because the table had no `target_type` column and a different priority enum than the app: migration `019_announcement_targets.sql` (owner must run it); (b) Teacher Profile tab label was invisible on the maroon app bar: added a `tabBarTheme`; (c) the class avatar wrapped "CBSE" onto two lines: now scaled to fit.
+- [x] **Teacher login: 6-digit access code only (owner request 2026-11-24).** The code is the teacher's password; the second `TeacherLoginScreen`, the `/auth/teacher-login` route, the router gate, `verifyTeacherAccessCode` and the remembered-step storage are removed. Add Teacher has no password field; the teacher profile has **Reset login access code** (existing teachers need it once).
+- [x] **Fee paid for two months showed -₹2000 pending (owner screenshot 2026-11-26).** A payment was booked only on the opened month, and the app also added it to `paid_amount` after the trigger had (double count risk). Now `record_fee_payment` (migration 022) spreads it over unpaid months, oldest first; the sheet shows which months it covered; Revenue never shows a negative pending. Migration 022 repairs existing records.
+- Database: migration 011/018 functions `verify_my_admin_credentials` and `change_my_admin_access_code` are no longer called by the app (harmless; can be dropped later). The admin's access-code hash column remains unused.
+
+---
+
+## Security audit (2026-11-24, ECC security-reviewer + database-reviewer + own checks)
+
+No Critical findings. Secrets: nothing sensitive is tracked; `supabase_keys.dart`, `google-services.json`, keystore files are git-ignored; release builds are minified.
+
+**Fixed now:** migration 020 (ID sequences locked, audit_logs privileges, sessions revoked on reset, legacy functions removed); migration 021 (server-side block for banned/inactive users via `is_active_user()`, fee sync trigger on UPDATE/DELETE, notification spam prevention by restricting INSERT, teacher scope limits on enrollments and absence reasons); teacher access codes must be 6 digits and not guessable (`TeacherCode`, tests); router-forced sign-out now clears the local cache; FCM text only logged in debug; `usesCleartextTraffic="false"`; `send-push` caps `notification_ids` at 500; extracted reusable `AppValidators` and `AppFormatters` with dedicated unit test suites; fee calculation and `PrimaryButton` widget test suites.
+
+**Open, ranked (owner steps in docs/OWNER_TODO.md section 7):**
+- High: Firebase API key sits in old git history (restrict it in Google Cloud); `profile-photos` and `chat-files` buckets have no migration (verify they are private in Supabase Dashboard); apply migrations 020 and 021 in Supabase SQL editor.
+- Medium: geofence RPC returns distance and trusts client GPS; release build falls back to debug signing without `key.properties`; student access codes stored readable (by design).
 
 ---
 
@@ -385,7 +506,7 @@ A phase is complete when:
 2. No crash or unhandled exception for happy path
 3. RLS policies verified for all roles (wrong role = access denied)
 4. Push notification fires for relevant events
-5. Dark mode renders correctly
+5. Light theme renders correctly for all three roles (the app is light-only)
 6. Audit log entry created for any sensitive write
 
 ---

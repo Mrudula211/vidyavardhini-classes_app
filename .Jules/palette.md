@@ -20,4 +20,4 @@
 
 ## 2024-09-11 - Visual Empty States for Lists
 **Learning:** Plain text empty states in list views (like homework or classwork) feel unfinished and lack visual polish, reducing the overall user experience.
-**Action:** Always use a centered `Column` containing a relevant subdued `Icon` (e.g., size 64, `Colors.grey.shade400`) and styled descriptive text (e.g., `fontSize: 16`, `color: Colors.grey.shade600`) for empty list states rather than just plain text.
+**Action:** Use a centered `Column` with a relevant subdued `Icon` (e.g., size 64), spacing, and styled descriptive text for list empty states to provide visual hierarchy and polish.

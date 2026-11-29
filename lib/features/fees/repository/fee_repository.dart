@@ -1,4 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/online_cache_fetch.dart';
 import '../../../shared/models/fee_model.dart';
 
 class FeeRepository {
@@ -6,6 +9,21 @@ class FeeRepository {
 
   FeeRepository({SupabaseClient? client})
       : _client = client ?? Supabase.instance.client;
+
+  /// Admin-triggered reminder (`send_fee_reminder` RPC): notifies one student
+  /// about their pending months. Returns the human-readable outcome.
+  Future<String> sendFeeReminder(String studentId) async {
+    final res = await _client.rpc(
+      'send_fee_reminder',
+      params: {'p_student_id': studentId},
+    );
+    final map = Map<String, dynamic>.from(res as Map);
+    if (map['sent'] == true) {
+      final amount = (map['pending_amount'] as num).toStringAsFixed(0);
+      return 'Reminder sent (₹$amount pending)';
+    }
+    return map['reason'] as String? ?? 'No reminder sent';
+  }
 
   Future<List<MonthlyFeeModel>> fetchAdminFeeOverview({
     int? month,
@@ -28,7 +46,8 @@ class FeeRepository {
     if (searchQuery != null && searchQuery.trim().isNotEmpty) {
       final q = '%${searchQuery.trim()}%';
       query = query.or(
-          'student_profiles.full_name.ilike.$q,student_profiles.student_id.ilike.$q');
+        'student_profiles.full_name.ilike.$q,student_profiles.student_id.ilike.$q',
+      );
     }
 
     final data = await query.order('created_at', ascending: false);
@@ -37,56 +56,57 @@ class FeeRepository {
         .toList();
   }
 
-  Future<void> recordFeePayment({
+  /// Records a payment through `record_fee_payment` (admin only). The
+  /// database spreads the amount over the student's unpaid months, oldest
+  /// first, so one payment can cover several months; it refuses more than the
+  /// student owes. Returns the months covered as `(month, year, amount)`.
+  Future<List<({int month, int year, double amount})>> recordFeePayment({
     required String monthlyFeeId,
     required double amount,
     required String paymentMethod,
     required String paymentDate,
     String? referenceNumber,
     String? notes,
-    required String collectedBy,
   }) async {
-    // 1. Insert fee_payments record
-    await _client.from('fee_payments').insert({
-      'monthly_fee_id': monthlyFeeId,
-      'amount': amount,
-      'payment_method': paymentMethod,
-      'payment_date': paymentDate,
-      'reference_number': referenceNumber,
-      'notes': notes,
-      'collected_by': collectedBy,
-    });
-
-    // 2. Update paid_amount in monthly_fees
-    final monthlyFeeRes = await _client
-        .from('monthly_fees')
-        .select('paid_amount')
-        .eq('id', monthlyFeeId)
-        .single();
-
-    final currentPaid =
-        (monthlyFeeRes['paid_amount'] as num?)?.toDouble() ?? 0.0;
-    final newPaid = currentPaid + amount;
-
-    await _client.from('monthly_fees').update({
-      'paid_amount': newPaid,
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', monthlyFeeId);
+    final res = await _client.rpc(
+      'record_fee_payment',
+      params: {
+        'p_monthly_fee_id': monthlyFeeId,
+        'p_amount': amount,
+        'p_method': paymentMethod,
+        'p_payment_date': paymentDate,
+        'p_reference': referenceNumber,
+        'p_notes': notes,
+      },
+    );
+    final allocated = (res is Map ? res['allocated'] : null) as List? ?? [];
+    return [
+      for (final m in allocated)
+        (
+          month: (m['month'] as num).toInt(),
+          year: (m['year'] as num).toInt(),
+          amount: (m['amount'] as num).toDouble(),
+        ),
+    ];
   }
 
   Future<List<MonthlyFeeModel>> fetchStudentFeeHistory({
     required String studentId,
-  }) async {
-    final data = await _client
-        .from('monthly_fees')
-        .select('*, student_profiles(*)')
-        .eq('student_id', studentId)
-        .order('year', ascending: false)
-        .order('month', ascending: false);
-
-    return (data as List)
-        .map((json) => MonthlyFeeModel.fromJson(json))
-        .toList();
+  }) {
+    return fetchWithCacheFallback<MonthlyFeeModel>(
+      cacheKey: 'fees_student_$studentId',
+      ttlMinutes: AppConstants.feeCacheMins,
+      fromJson: MonthlyFeeModel.fromJson,
+      load: () async {
+        final data = await _client
+            .from('monthly_fees')
+            .select('*, student_profiles(*)')
+            .eq('student_id', studentId)
+            .order('year', ascending: false)
+            .order('month', ascending: false);
+        return normalizeCacheRows(data as List);
+      },
+    );
   }
 
   Future<List<FeePaymentModel>> fetchFeePayments(String monthlyFeeId) async {
@@ -152,49 +172,5 @@ class FeeRepository {
     }
 
     return generatedCount;
-  }
-
-  Future<Map<String, dynamic>> fetchAnnualRevenueAnalytics(
-      {required int year}) async {
-    final data = await _client
-        .from('monthly_fees')
-        .select('month, expected_amount, paid_amount, remaining_amount')
-        .eq('year', year);
-
-    double totalExpected = 0.0;
-    double totalCollected = 0.0;
-    double totalPending = 0.0;
-
-    final Map<int, Map<String, double>> monthlyBreakdown = {};
-    for (int i = 1; i <= 12; i++) {
-      monthlyBreakdown[i] = {'expected': 0.0, 'collected': 0.0, 'pending': 0.0};
-    }
-
-    for (final row in data as List) {
-      final month = row['month'] as int? ?? 1;
-      final exp = (row['expected_amount'] as num?)?.toDouble() ?? 0.0;
-      final paid = (row['paid_amount'] as num?)?.toDouble() ?? 0.0;
-      final rem = (row['remaining_amount'] as num?)?.toDouble() ?? (exp - paid);
-
-      totalExpected += exp;
-      totalCollected += paid;
-      totalPending += rem;
-
-      if (monthlyBreakdown.containsKey(month)) {
-        monthlyBreakdown[month]!['expected'] =
-            (monthlyBreakdown[month]!['expected'] ?? 0.0) + exp;
-        monthlyBreakdown[month]!['collected'] =
-            (monthlyBreakdown[month]!['collected'] ?? 0.0) + paid;
-        monthlyBreakdown[month]!['pending'] =
-            (monthlyBreakdown[month]!['pending'] ?? 0.0) + rem;
-      }
-    }
-
-    return {
-      'totalExpected': totalExpected,
-      'totalCollected': totalCollected,
-      'totalPending': totalPending,
-      'monthlyBreakdown': monthlyBreakdown,
-    };
   }
 }
