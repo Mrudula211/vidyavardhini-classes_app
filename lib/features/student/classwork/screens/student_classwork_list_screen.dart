@@ -74,26 +74,16 @@ class StudentClassworkListScreen extends ConsumerWidget {
         data: (classworkList) {
           if (classworkList.isEmpty) {
             return Center(
-<<<<<<< HEAD
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.menu_book_outlined,
-                      size: 64, color: Colors.grey.shade400),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'No classwork notes published for your class yet.',
-                    style: TextStyle(color: Colors.grey, fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-=======
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.menu_book_outlined, size: 48, color: AppColors.lightOutline),
+                    const Icon(
+                      Icons.menu_book_outlined,
+                      size: 48,
+                      color: AppColors.lightOutline,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       context.l10n.noClasswork,
@@ -102,7 +92,6 @@ class StudentClassworkListScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
->>>>>>> origin/main
               ),
             );
           }
@@ -149,14 +138,11 @@ class StudentClassworkListScreen extends ConsumerWidget {
                       if (cw.teacherName != null) ...[
                         const SizedBox(height: 2),
                         Text(
-<<<<<<< HEAD
-                          'Published by: ${cw.teacherName}',
-                          style: TextStyle(
-                              color: Colors.grey.shade600, fontSize: 12),
-=======
                           context.l10n.publishedBy(cw.teacherName!),
-                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
->>>>>>> origin/main
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                       if (cw.description != null &&
@@ -183,12 +169,9 @@ class StudentClassworkListScreen extends ConsumerWidget {
             ),
           );
         },
-<<<<<<< HEAD
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) =>
             Center(child: Text('Error loading classwork: $err')),
-=======
->>>>>>> origin/main
       ),
     );
   }

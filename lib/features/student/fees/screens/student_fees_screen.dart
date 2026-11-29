@@ -60,7 +60,11 @@ class StudentFeesScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.receipt_long_outlined, size: 48, color: AppColors.lightOutline),
+                    const Icon(
+                      Icons.receipt_long_outlined,
+                      size: 48,
+                      color: AppColors.lightOutline,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       context.l10n.noFeeRecords,

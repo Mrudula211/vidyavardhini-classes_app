@@ -31,9 +31,16 @@ class AnnouncementListScreen extends ConsumerWidget {
         data: (announcements) {
           if (announcements.isEmpty) {
             return Center(
-              child: Text(
-                context.l10n.noAnnouncements,
-                style: const TextStyle(color: Colors.grey),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.campaign, size: 64, color: Colors.grey.shade400),
+                  const SizedBox(height: 16),
+                  Text(
+                    context.l10n.noAnnouncements,
+                    style: TextStyle(color: Colors.grey.shade600),
+                  ),
+                ],
               ),
             );
           }

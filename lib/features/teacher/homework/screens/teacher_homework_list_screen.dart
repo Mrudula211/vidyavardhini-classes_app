@@ -75,35 +75,27 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
         data: (homeworkList) {
           if (homeworkList.isEmpty) {
             return Center(
-<<<<<<< HEAD
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.assignment_outlined,
-                      size: 64, color: Colors.grey.shade400),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'No homework created yet.\nTap "+ Create Homework" to publish an assignment.',
-                    style: TextStyle(color: Colors.grey, fontSize: 16),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-=======
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.assignment_outlined, size: 48, color: AppColors.lightOutline),
+                    const Icon(
+                      Icons.assignment_outlined,
+                      size: 48,
+                      color: AppColors.lightOutline,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'No homework created yet.\nTap "+ Create Homework" to publish an assignment.',
                       textAlign: TextAlign.center,
-                      style: AppTypography.poppins(fontSize: 14, color: context.mutedTextColor),
+                      style: AppTypography.poppins(
+                        fontSize: 14,
+                        color: context.mutedTextColor,
+                      ),
                     ),
                   ],
                 ),
->>>>>>> origin/main
               ),
             );
           }
@@ -179,12 +171,6 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
             ),
           );
         },
-<<<<<<< HEAD
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) =>
-            Center(child: Text('Error loading homework: $err')),
-=======
->>>>>>> origin/main
       ),
       floatingActionButton: FloatingActionButton.extended(
         tooltip: 'Create Homework',
