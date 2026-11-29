@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/routes.dart';
+import '../../../../shared/widgets/attachment_list.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../auth/providers/auth_providers.dart';
 import '../../../content/providers/content_providers.dart';
 
@@ -36,9 +38,44 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
         ],
       ),
       body: homeworkListAsync.when(
+        loading: () => ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: 6,
+          itemBuilder: (context, index) => Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            height: 96,
+            decoration: BoxDecoration(
+              color: AppColors.lightSurfaceVariant.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+        error: (err, stack) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline_rounded, size: 40, color: AppColors.maroon),
+                const SizedBox(height: 12),
+                Text(
+                  'Could not load homework.\n$err',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.poppins(fontSize: 13),
+                ),
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: () => ref.invalidate(teacherHomeworkListProvider(user.id)),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
         data: (homeworkList) {
           if (homeworkList.isEmpty) {
             return Center(
+<<<<<<< HEAD
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -51,10 +88,28 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
                     textAlign: TextAlign.center,
                   ),
                 ],
+=======
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.assignment_outlined, size: 48, color: AppColors.lightOutline),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No homework created yet.\nTap "+ Create Homework" to publish an assignment.',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.poppins(fontSize: 14, color: context.mutedTextColor),
+                    ),
+                  ],
+                ),
+>>>>>>> origin/main
               ),
             );
           }
-          return ListView.builder(
+          return RefreshIndicator(
+            onRefresh: () async => ref.invalidate(teacherHomeworkListProvider(user.id)),
+            child: ListView.builder(
             padding: const EdgeInsets.all(16.0),
             itemCount: homeworkList.length,
             itemBuilder: (context, index) {
@@ -76,15 +131,15 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppColors.primary.withOpacity(0.1),
+                              color: AppColors.primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               '${hw.board} • Standard ${hw.standard} • ${hw.subject}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
+                                color: context.headingColor,
                               ),
                             ),
                           ),
@@ -115,16 +170,21 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
                               color: Colors.grey.shade700, fontSize: 13),
                         ),
                       ],
+                      AttachmentList(attachments: hw.attachments),
                     ],
                   ),
                 ),
               );
             },
+            ),
           );
         },
+<<<<<<< HEAD
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) =>
             Center(child: Text('Error loading homework: $err')),
+=======
+>>>>>>> origin/main
       ),
       floatingActionButton: FloatingActionButton.extended(
         tooltip: 'Create Homework',

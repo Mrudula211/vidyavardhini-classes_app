@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/widgets/notification_bell_button.dart';
 import '../students/providers/student_providers.dart';
 import '../../auth/providers/auth_providers.dart';
 
@@ -34,6 +35,7 @@ class AdminDashboardScreen extends ConsumerWidget {
           ),
         ),
         actions: [
+          const NotificationBellButton(),
           IconButton(
             tooltip: 'Announcements',
             icon: const Icon(Icons.campaign_outlined, color: AppColors.gold),
@@ -42,9 +44,9 @@ class AdminDashboardScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Logout',
             icon: const Icon(Icons.logout_rounded, color: AppColors.gold),
-            onPressed: () {
-              ref.read(adminAuthenticatedProvider.notifier).state = false;
-              context.go(Routes.roleSelect);
+            onPressed: () async {
+              await ref.read(authRepositoryProvider).signOut();
+              if (context.mounted) context.go(Routes.roleSelect);
             },
           ),
         ],
@@ -210,11 +212,43 @@ class AdminDashboardScreen extends ConsumerWidget {
                       ),
                       _buildDashboardCard(
                         context,
+                        title: 'Audit Logs',
+                        subtitle: 'System Activity',
+                        icon: Icons.history_rounded,
+                        color: const Color(0xFF616161),
+                        onTap: () => context.push(Routes.adminAuditLogs),
+                      ),
+                      _buildDashboardCard(
+                        context,
                         title: 'Private Chat',
                         subtitle: 'Doubt Clearing',
                         icon: Icons.chat_bubble_outline_rounded,
                         color: const Color(0xFF00897B),
                         onTap: () => context.push(Routes.chatList),
+                      ),
+                      _buildDashboardCard(
+                        context,
+                        title: 'Academic Year',
+                        subtitle: 'Promote Students',
+                        icon: Icons.upgrade_rounded,
+                        color: const Color(0xFF8D6E63),
+                        onTap: () => context.push(Routes.adminAcademicYear),
+                      ),
+                      _buildDashboardCard(
+                        context,
+                        title: 'Backups',
+                        subtitle: 'Data Safety',
+                        icon: Icons.backup_rounded,
+                        color: const Color(0xFF455A64),
+                        onTap: () => context.push(Routes.adminBackup),
+                      ),
+                      _buildDashboardCard(
+                        context,
+                        title: 'Security',
+                        subtitle: 'Password & Code',
+                        icon: Icons.shield_rounded,
+                        color: const Color(0xFFB71C1C),
+                        onTap: () => context.push(Routes.adminSecurity),
                       ),
                     ],
                   ),

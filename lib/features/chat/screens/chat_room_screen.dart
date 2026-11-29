@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/offline_banner.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../providers/chat_providers.dart';
+import '../../../l10n/l10n_context.dart';
 
 class ChatRoomScreen extends ConsumerStatefulWidget {
   final String roomId;
@@ -32,6 +34,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
     if (text.isEmpty) return;
+    if (!guardOnline(context, ref)) return;
 
     final user = ref.read(currentUserProvider);
     if (user == null) return;
@@ -50,7 +53,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to send message: $e')),
+          SnackBar(content: Text(context.l10n.failedToSend)),
         );
       }
     } finally {
@@ -78,14 +81,14 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       appBar: AppBar(
         title: roomAsync.when(
           data: (room) {
-            if (room == null) return const Text('Chat Room');
+            if (room == null) return Text(context.l10n.chatRoomTitle);
             final role = ref.watch(currentUserRoleProvider).value;
             final name =
                 role == 'student' ? room.teacherName : room.studentName;
-            return Text(name ?? 'Doubt Clearing');
+            return Text(name ?? context.l10n.chatTitle);
           },
-          loading: () => const Text('Loading...'),
-          error: (_, __) => const Text('Chat'),
+          loading: () => Text(context.l10n.loadingEllipsis),
+          error: (_, __) => Text(context.l10n.chatRoomTitle),
         ),
       ),
       body: Column(
@@ -95,10 +98,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
             child: messagesStream.when(
               data: (messages) {
                 if (messages.isEmpty) {
-                  return const Center(
+                  return Center(
                     child: Text(
-                      'No messages yet. Type your doubt below!',
-                      style: TextStyle(color: Colors.grey),
+                      context.l10n.noMessagesTypeDoubt,
+                      style: const TextStyle(color: Colors.grey),
                     ),
                   );
                 }
@@ -123,9 +126,15 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                           maxWidth: MediaQuery.of(context).size.width * 0.75,
                         ),
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
-                          color: isMe ? AppColors.primary : Colors.white,
+                          color: isMe
+                              ? AppColors.primary
+                              : Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
                           borderRadius: BorderRadius.only(
                             topLeft: const Radius.circular(12),
                             topRight: const Radius.circular(12),
@@ -136,7 +145,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
+                              color: Colors.black.withValues(alpha: 0.05),
                               blurRadius: 4,
                               offset: const Offset(0, 2),
                             ),
@@ -145,7 +154,9 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                         child: Text(
                           msg.content,
                           style: TextStyle(
-                            color: isMe ? Colors.white : Colors.black87,
+                            color: isMe
+                                ? Colors.white
+                                : Theme.of(context).colorScheme.onSurface,
                             fontSize: 14,
                           ),
                         ),
@@ -156,14 +167,14 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, stack) =>
-                  Center(child: Text('Error loading messages: $err')),
+                  Center(child: Text(context.l10n.couldNotLoadMessages)),
             ),
           ),
 
           // Message Input Field
           Container(
             padding: const EdgeInsets.all(8.0),
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             child: Row(
               children: [
                 Expanded(
@@ -171,19 +182,21 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                     controller: _messageController,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: InputDecoration(
-                      hintText: 'Type your doubt here...',
+                      hintText: context.l10n.typeDoubtHint,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(24),
                       ),
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
                     ),
                     onSubmitted: (_) => _sendMessage(),
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  tooltip: 'Send message',
+                  tooltip: context.l10n.sendMessage,
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
@@ -193,7 +206,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2))
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
                       : const Icon(Icons.send),
                   onPressed: _sendMessage,
                 ),
