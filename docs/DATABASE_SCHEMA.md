@@ -1041,6 +1041,102 @@ CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users
 
 ---
 
+### 9.5 Automation (migration 008)
+
+- Extensions: `pg_cron`, `pg_net`. Schema `private` (no API access) holds `call_edge_function`, `dispatch_notification_push`, `dispatch_backup`, `queue_scheduled_backup`.
+- Trigger `notifications_push_dispatch` (AFTER INSERT, statement-level) → `send-push`.
+- Trigger `backup_logs_dispatch` (AFTER INSERT, row-level) → `backup-trigger` when `status = 'pending'`.
+- `queue_fee_reminders()` — one `fee_reminder` notification per active student with pending/partial months in the current year. Execute revoked from API roles.
+- `generate_monthly_fees_for_month` — execute revoked from API roles (cron only).
+- Storage bucket `backups` (private); admin-only SELECT policy on `storage.objects`.
+- Cron jobs: `monthly-fee-generate`, `monthly-fee-reminder`, `daily-backup`.
+- Requires Vault secrets `project_url` and `automation_secret`; without them HTTP calls are skipped.
+
+---
+
+### 9.6 Chat/timetable alignment & RLS hardening (migration 009)
+
+- Adds `chat_messages` (app's message table; `message_type` text), `timetable_slots` (class-wide weekly slots, text weekdays, optional teacher, `room_number`), and `chat_rooms.last_message` / `last_message_at`. Legacy `messages` / `teacher_timetable` from 001 are no longer used by the app.
+- Policies: members read/send/mark-read `chat_messages`; members update `chat_rooms`; admin all on `timetable_slots`, teachers read all, students read their own board+standard.
+- `chat_messages` added to the `supabase_realtime` publication.
+- Safety net: enables RLS on every `public` table that has it off (no policy = service role only).
+
+---
+
+### 9.7 Attachments, geofence, promotion, audit (migration 010)
+
+- Fixes `homework: student read` / `classwork: student read` (qualified columns; active students only).
+- Buckets `homework-attachments`, `classwork-attachments` (private, 20 MB) + `storage.objects` policies (teacher upload/delete in own folder; read via attachment-row RLS).
+- `mark_teacher_present(lat, lng)` - teacher geofence check-in. `promote_students(confirm, password, year_label, start, end)` - admin only; requires `CONFIRM`, password, and OTP in JWT `amr` within 10 min; promotes 1st-9th, archives 10th/inactive, copies fee structure + teacher assignments, writes `promotion_history` + audit. `send_fee_reminder(student_id)` - admin only.
+- `private.audit_row()` + triggers writing `audit_logs` (performed_by = caller; skipped for cron).
+
+---
+
+### 9.8 Security hardening & auth fixes (migration 011)
+
+- `users`: insert limited to `role = 'student'`; unique index `users_single_admin`; trigger `users_guard_update` blocks role changes and non-admin phone/is_active changes.
+- `student_profiles` insert must be `pending` with null `student_id`/`approved_*`.
+- Dropped policies: `teacher_attendance: self insert` (use `mark_teacher_present`), `audit_logs: insert only` (triggers write audit rows).
+- `verify_my_teacher_access_code(code)` / `verify_my_admin_credentials(code, password)` — caller-bound (`auth.uid()`), rate-limited via `private.access_attempts`; admin password checked against `auth.users.encrypted_password`. Legacy `verify_admin_credentials` / `verify_teacher_access_code` are revoked from API roles.
+- `create_teacher_profile` — admin-only, requires 6-digit code, normalises phone via `private.normalize_phone`.
+- Data repair: phone formats normalised; NULL auth token columns set to `''`.
+
+---
+
+### 9.9 Auto-created user rows (migration 012)
+
+- Trigger `on_auth_user_created` (AFTER INSERT on `auth.users`) -> `private.handle_new_auth_user()` creates the matching `public.users` row (role `student`, phone `+<digits>`) for self-registering phone accounts, so the role always exists the moment the login account does. Accounts flagged `raw_user_meta_data.created_by_admin = true` (teachers via `create_teacher_profile`, the seeded admin) are skipped. Existing orphaned auth accounts are backfilled.
+
+---
+
+### 9.10 users policy recursion fix (migration 013)
+
+- `"users: admin read all"` used `EXISTS (SELECT 1 FROM users ...)` on the `users` table itself -> `42P17 infinite recursion detected in policy for relation "users"` on every API read of `users` (and on every other table's admin policy). It now calls `public.is_admin()` (SECURITY DEFINER, reads `users` without RLS). Rule: a policy on `users` must never query `users`.
+
+---
+
+### 9.11 Review fixes (migration 018)
+
+- `private.teacher_access_codes(teacher_id, code_hash)` holds teacher access-code hashes; `teacher_profiles.access_code_hash` and `admin_profiles.password_hash` are now NULL. `verify_my_teacher_access_code` and `create_teacher_profile` use the private table.
+- `change_my_admin_access_code(current_password, current_code, new_code) RETURNS BOOLEAN` (false on wrong credentials so the failure count commits); `private.record_attempt` fixed.
+- `private.audit_row` strips `access_code_hash`, `password_hash`, `fcm_token`; existing audit rows scrubbed once.
+- Policies: attachment INSERTs require `file_url` under `<auth.uid()>/`; `chat_rooms: student create` requires an active teacher; triggers freeze chat room members and sent messages (only `is_read` may change); `messages` is read-only; teachers' `student_attendance` read/write and `homework`/`classwork` writes require a `teacher_assignments` match for the class and current year; `announcements: general read` is `TO authenticated` and honours `expires_at`; `geofence_settings: teacher read` dropped.
+- Trigger `student_profiles_keep_id` makes `student_id` immutable once set; `next_student_id()` / `next_teacher_id()` revoked from anon.
+- `public.is_admin()` also granted to `supabase_auth_admin`. Re-closes self-registration (drops `on_auth_user_created`, `users: insert own`, `student_profiles: own insert`, the 8-argument `create_teacher_profile`) — **run 018 last, and again after re-running any older migration.**
+
+### 9.16 Security hardening 3 (migration 021)
+
+- `public.is_active_user()` (SECURITY DEFINER, authenticated only): `users.is_active`, student status not in `banned | rejected | inactive | archived`, teacher profile active.
+- RESTRICTIVE policy `"live users only"` on every public table with RLS (except `users`, `student_profiles`, `teacher_profiles`, which the app needs to read the person's own status) and on `storage.objects`: `is_admin() OR is_active_user()`. A banned or deactivated person gets nothing from the API even with a valid session.
+- `sync_monthly_fee_on_payment` now runs AFTER INSERT OR UPDATE OR DELETE on `fee_payments`.
+- `notifications`: users may only read, mark read and delete their own; inserts only via the existing `notifications: admin insert` policy and server functions.
+- `student_enrollments: teacher read` limited to the teacher's assigned classes in the current year; `absence_reasons` teacher insert limited to assigned classes.
+- `student_attendance: student read` replaces `own read` and limits students to the current academic year.
+
+### 9.15 Fee payments across months (migration 022)
+
+- `record_fee_payment(monthly_fee_id, amount, method, payment_date, reference, notes) RETURNS JSONB` - admin only. Spreads the amount over the student's unpaid months, oldest first (one `fee_payments` row per month, note "part of a ₹X payment"), refuses more than the total due, returns `{allocated: [{month, year, amount}]}`. `paid_amount` is set to the sum of the payment rows.
+- One-time repair: recomputes every `paid_amount` from `fee_payments` (undoes double counting by the old app code) and moves existing over-payments to the same student's unpaid months (note "moved from M/YYYY").
+
+### 9.14 Security hardening 2 (migration 020)
+
+- `next_student_id()` / `next_teacher_id()` revoked from `authenticated` and `anon` (the SECURITY DEFINER create functions still call them).
+- `UPDATE, DELETE, TRUNCATE` on `audit_logs` revoked from `anon` and `authenticated`.
+- `admin_reset_user_password` also removes the person's `auth.refresh_tokens` and `auth.sessions` rows (so a reset ends old logins).
+- Legacy `verify_admin_credentials(text,text)` and `verify_teacher_access_code(text)` removed.
+
+### 9.13 Teacher login by access code (no migration)
+
+- The app now calls `create_teacher_profile` with `p_password` = the 6-digit access code, so the access code is the teacher's Supabase password. `private.teacher_access_codes` and `verify_my_teacher_access_code` remain but are unused. Existing teachers get a code through `admin_reset_user_password(teacher_id, code)` (Reset login access code on the teacher's profile).
+
+### 9.12 Announcement targets (migration 019)
+
+- `announcements.target_type text NOT NULL DEFAULT 'all'` with check `all | students | teachers | specific_class` (the app always sent it; the column did not exist). A `specific_class` row must have `target_board` and `target_standard`.
+- `announcements.priority` is now `text` with check `general | urgent | emergency` (was enum `normal | high | urgent`; old values mapped normal->general, high->urgent).
+- Read policy `announcements: general read` now follows the audience: `all` for every signed-in user, `teachers` for teachers, `students` for students, `specific_class` for students whose board and standard match. The admin keeps the write-all policy. The old `type` column is unused.
+
+---
+
 ## 10. Indexes Summary
 
 ```sql

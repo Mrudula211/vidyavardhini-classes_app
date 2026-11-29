@@ -1,6 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'dart:math';
+
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/online_cache_fetch.dart';
 import '../../../shared/models/attendance_model.dart';
 import '../../../shared/models/student_model.dart';
 
@@ -146,18 +150,38 @@ class AttendanceRepository {
     }
   }
 
+  /// Attendance for [studentId] within [month] (year+month). Defaults to the
+  /// current calendar month so the query stays bounded as history grows.
   Future<List<StudentAttendanceModel>> fetchStudentAttendanceHistory({
     required String studentId,
-  }) async {
-    final data = await _client
-        .from('student_attendance')
-        .select('*, absence_reasons(*)')
-        .eq('student_id', studentId)
-        .order('date', ascending: false);
+    DateTime? month,
+  }) {
+    final target = month ?? DateTime.now();
+    final start =
+        DateTime(target.year, target.month, 1).toIso8601String().split('T').first;
+    final endDay = DateTime(target.year, target.month + 1, 0).day;
+    final end = DateTime(target.year, target.month, endDay)
+        .toIso8601String()
+        .split('T')
+        .first;
+    final cacheKey =
+        'attendance_${studentId}_${target.year}_${target.month}';
 
-    return (data as List)
-        .map((j) => StudentAttendanceModel.fromJson(j))
-        .toList();
+    return fetchWithCacheFallback<StudentAttendanceModel>(
+      cacheKey: cacheKey,
+      ttlMinutes: AppConstants.attendanceCacheMins,
+      fromJson: StudentAttendanceModel.fromJson,
+      load: () async {
+        final data = await _client
+            .from('student_attendance')
+            .select('*, absence_reasons(*)')
+            .eq('student_id', studentId)
+            .gte('date', start)
+            .lte('date', end)
+            .order('date', ascending: false);
+        return normalizeCacheRows(data as List);
+      },
+    );
   }
 
   Future<List<StudentAttendanceModel>> fetchAdminAttendanceOverview({
@@ -213,6 +237,35 @@ class AttendanceRepository {
         'updated_by': updatedBy,
       });
     }
+  }
+
+  /// Server-side geofence check-in (`mark_teacher_present` RPC): the database
+  /// compares the position with `geofence_settings` and records attendance.
+  /// Prefer this over [checkAndMarkTeacherGeofence], which trusts the client.
+  Future<TeacherCheckInResult> teacherCheckIn({
+    required double lat,
+    required double lng,
+  }) async {
+    final res = await _client.rpc(
+      'mark_teacher_present',
+      params: {'p_lat': lat, 'p_lng': lng},
+    );
+    return TeacherCheckInResult.fromJson(Map<String, dynamic>.from(res as Map));
+  }
+
+  /// Today's own attendance row (IST date), or null if none yet.
+  Future<TeacherAttendanceModel?> fetchTodayTeacherAttendance(
+    String teacherId,
+  ) async {
+    final istNow = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    final today = istNow.toIso8601String().split('T').first;
+    final data = await _client
+        .from('teacher_attendance')
+        .select()
+        .eq('teacher_id', teacherId)
+        .eq('date', today)
+        .maybeSingle();
+    return data == null ? null : TeacherAttendanceModel.fromJson(data);
   }
 
   Future<bool> checkAndMarkTeacherGeofence({

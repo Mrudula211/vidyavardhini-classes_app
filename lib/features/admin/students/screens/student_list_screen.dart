@@ -1,10 +1,16 @@
+import 'dart:async';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/student_model.dart';
 import '../providers/student_providers.dart';
+import '../../../../core/constants/routes.dart';
 
 class StudentListScreen extends ConsumerStatefulWidget {
   const StudentListScreen({super.key});
@@ -15,10 +21,12 @@ class StudentListScreen extends ConsumerStatefulWidget {
 
 class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
   bool _isRefreshing = false;
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -57,13 +65,19 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       appBar: AppBar(
         title: const Text('Student Management'),
         actions: [
+          IconButton(
+            tooltip: 'Add Student',
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            onPressed: () => context.push(Routes.adminStudentAdd),
+          ),
           _isRefreshing
               ? const Padding(
                   padding: EdgeInsets.all(12.0),
                   child: SizedBox(
                     width: 24,
                     height: 24,
-                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    child: CircularProgressIndicator(
+                        color: Colors.white, strokeWidth: 2,),
                   ),
                 )
               : IconButton(
@@ -91,7 +105,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                             icon: const Icon(Icons.clear),
                             onPressed: () {
                               _searchController.clear();
-                              ref.read(studentSearchQueryProvider.notifier).state = '';
+                              ref
+                                  .read(studentSearchQueryProvider.notifier)
+                                  .state = '';
+                              ref.read(studentListPageProvider.notifier).state =
+                                  0;
                             },
                           )
                         : null,
@@ -100,7 +118,15 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     ),
                   ),
                   onChanged: (value) {
-                    ref.read(studentSearchQueryProvider.notifier).state = value;
+                    _searchDebounce?.cancel();
+                    _searchDebounce = Timer(
+                      const Duration(milliseconds: 350),
+                      () {
+                        ref.read(studentSearchQueryProvider.notifier).state =
+                            value;
+                        ref.read(studentListPageProvider.notifier).state = 0;
+                      },
+                    );
                   },
                 ),
                 const SizedBox(height: 12),
@@ -127,16 +153,22 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         initialValue: selectedBoard,
                         decoration: const InputDecoration(
                           labelText: 'Board',
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          contentPadding:
+                              EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
                         items: const [
-                          DropdownMenuItem(value: 'all', child: Text('All Boards')),
+                          DropdownMenuItem(
+                              value: 'all', child: Text('All Boards'),),
                           DropdownMenuItem(value: 'SSC', child: Text('SSC')),
                           DropdownMenuItem(value: 'CBSE', child: Text('CBSE')),
                         ],
                         onChanged: (val) {
                           if (val != null) {
-                            ref.read(studentFilterBoardProvider.notifier).state = val;
+                            ref
+                                .read(studentFilterBoardProvider.notifier)
+                                .state = val;
+                            ref.read(studentListPageProvider.notifier).state =
+                                0;
                           }
                         },
                       ),
@@ -147,24 +179,40 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         initialValue: selectedStandard,
                         decoration: const InputDecoration(
                           labelText: 'Standard',
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          contentPadding:
+                              EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
                         items: const [
-                          DropdownMenuItem(value: 'all', child: Text('All Standards')),
-                          DropdownMenuItem(value: '1st', child: Text('1st Std')),
-                          DropdownMenuItem(value: '2nd', child: Text('2nd Std')),
-                          DropdownMenuItem(value: '3rd', child: Text('3rd Std')),
-                          DropdownMenuItem(value: '4th', child: Text('4th Std')),
-                          DropdownMenuItem(value: '5th', child: Text('5th Std')),
-                          DropdownMenuItem(value: '6th', child: Text('6th Std')),
-                          DropdownMenuItem(value: '7th', child: Text('7th Std')),
-                          DropdownMenuItem(value: '8th', child: Text('8th Std')),
-                          DropdownMenuItem(value: '9th', child: Text('9th Std')),
-                          DropdownMenuItem(value: '10th', child: Text('10th Std')),
+                          DropdownMenuItem(
+                              value: 'all', child: Text('All Standards'),),
+                          DropdownMenuItem(
+                              value: '1st', child: Text('1st Std'),),
+                          DropdownMenuItem(
+                              value: '2nd', child: Text('2nd Std'),),
+                          DropdownMenuItem(
+                              value: '3rd', child: Text('3rd Std'),),
+                          DropdownMenuItem(
+                              value: '4th', child: Text('4th Std'),),
+                          DropdownMenuItem(
+                              value: '5th', child: Text('5th Std'),),
+                          DropdownMenuItem(
+                              value: '6th', child: Text('6th Std'),),
+                          DropdownMenuItem(
+                              value: '7th', child: Text('7th Std'),),
+                          DropdownMenuItem(
+                              value: '8th', child: Text('8th Std'),),
+                          DropdownMenuItem(
+                              value: '9th', child: Text('9th Std'),),
+                          DropdownMenuItem(
+                              value: '10th', child: Text('10th Std'),),
                         ],
                         onChanged: (val) {
                           if (val != null) {
-                            ref.read(studentFilterStandardProvider.notifier).state = val;
+                            ref
+                                .read(studentFilterStandardProvider.notifier)
+                                .state = val;
+                            ref.read(studentListPageProvider.notifier).state =
+                                0;
                           }
                         },
                       ),
@@ -184,9 +232,31 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     onRefresh: _refreshStudents,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        SizedBox(height: 100),
-                        Center(child: Text('No students found')),
+                      children: [
+                        const SizedBox(height: 80),
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.people_outline_rounded,
+                                  size: 48,
+                                  color: AppColors.lightOutline,
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'No students found.',
+                                  style: AppTypography.poppins(
+                                    fontSize: 14,
+                                    color: context.mutedTextColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -195,7 +265,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   onRefresh: _refreshStudents,
                   child: ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     itemCount: students.length,
                     itemBuilder: (context, index) {
                       final student = students[index];
@@ -204,22 +275,48 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   ),
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => ListView.builder(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                itemCount: 6,
+                itemBuilder: (context, index) => Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  height: 88,
+                  decoration: BoxDecoration(
+                    color: AppColors.lightSurfaceVariant.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
               error: (err, stack) => Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('Error: $err'),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: _refreshStudents,
-                      child: const Text('Retry'),
-                    ),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        size: 40,
+                        color: AppColors.maroon,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Could not load students.\n$err',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.poppins(fontSize: 13),
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton(
+                        onPressed: _refreshStudents,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
+          _StudentListPager(studentsAsync: studentsAsync),
         ],
       ),
     );
@@ -234,10 +331,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       child: FilterChip(
         selected: isSelected,
         label: Text(label),
-        selectedColor: AppColors.primary.withOpacity(0.2),
+        selectedColor: AppColors.primary.withValues(alpha: 0.2),
         checkmarkColor: AppColors.primary,
         onSelected: (selected) {
           ref.read(studentFilterStatusProvider.notifier).state = value;
+          ref.read(studentListPageProvider.notifier).state = 0;
         },
       ),
     );
@@ -267,31 +365,59 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       child: ListTile(
         contentPadding: const EdgeInsets.all(12),
         leading: CircleAvatar(
-          backgroundColor: AppColors.primary.withOpacity(0.1),
+          backgroundColor: AppColors.primary.withValues(alpha: 0.1),
           foregroundColor: AppColors.primary,
           radius: 26,
-          backgroundImage: student.profilePhotoUrl != null
-              ? NetworkImage(student.profilePhotoUrl!)
-              : null,
-          child: student.profilePhotoUrl == null
-              ? Text(
-                  student.fullName.isNotEmpty ? student.fullName[0].toUpperCase() : 'S',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+          child: student.profilePhotoUrl != null
+              ? ClipOval(
+                  child: CachedNetworkImage(
+                    imageUrl: student.profilePhotoUrl!,
+                    width: 52,
+                    height: 52,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) => Text(
+                      student.fullName.isNotEmpty
+                          ? student.fullName[0].toUpperCase()
+                          : 'S',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                      ),
+                    ),
+                    errorWidget: (context, url, error) => Text(
+                      student.fullName.isNotEmpty
+                          ? student.fullName[0].toUpperCase()
+                          : 'S',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                      ),
+                    ),
+                  ),
                 )
-              : null,
+              : Text(
+                  student.fullName.isNotEmpty
+                      ? student.fullName[0].toUpperCase()
+                      : 'S',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                  ),
+                ),
         ),
         title: Row(
           children: [
             Expanded(
               child: Text(
                 student.fullName,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: statusColor.withOpacity(0.1),
+                color: statusColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: statusColor),
               ),
@@ -329,6 +455,50 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             context.push('/admin/students/${student.id}');
           }
         },
+      ),
+    );
+  }
+}
+
+class _StudentListPager extends ConsumerWidget {
+  const _StudentListPager({required this.studentsAsync});
+
+  final AsyncValue<List<StudentModel>> studentsAsync;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final page = ref.watch(studentListPageProvider);
+    final length = studentsAsync.value?.length ?? 0;
+    if (page == 0 && length < AppConstants.pageSize) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          TextButton.icon(
+            icon: const Icon(Icons.chevron_left_rounded),
+            label: const Text('Previous'),
+            onPressed: page > 0
+                ? () =>
+                    ref.read(studentListPageProvider.notifier).state = page - 1
+                : null,
+          ),
+          Text(
+            'Page ${page + 1}',
+            style: AppTypography.poppins(fontSize: 12),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.chevron_right_rounded),
+            label: const Text('Next'),
+            onPressed: length >= AppConstants.pageSize
+                ? () =>
+                    ref.read(studentListPageProvider.notifier).state = page + 1
+                : null,
+          ),
+        ],
       ),
     );
   }

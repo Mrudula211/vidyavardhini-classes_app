@@ -2,15 +2,43 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../providers/timetable_providers.dart';
+import '../../../l10n/l10n_context.dart';
 
 class UserTimetableScreen extends ConsumerWidget {
   const UserTimetableScreen({super.key});
 
   final List<String> _days = const [
-    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
   ];
+
+  String _dayLabel(BuildContext context, String day) {
+    final l10n = context.l10n;
+    switch (day) {
+      case 'Monday':
+        return l10n.dayMonday;
+      case 'Tuesday':
+        return l10n.dayTuesday;
+      case 'Wednesday':
+        return l10n.dayWednesday;
+      case 'Thursday':
+        return l10n.dayThursday;
+      case 'Friday':
+        return l10n.dayFriday;
+      case 'Saturday':
+        return l10n.daySaturday;
+      default:
+        return l10n.daySunday;
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,8 +48,8 @@ class UserTimetableScreen extends ConsumerWidget {
 
     if (user == null || role == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('My Class Timetable')),
-        body: const Center(child: Text('User session missing')),
+        appBar: AppBar(title: Text(context.l10n.timetableTitle)),
+        body: Center(child: Text(context.l10n.userSessionMissing)),
       );
     }
 
@@ -31,10 +59,10 @@ class UserTimetableScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Class Timetable'),
+        title: Text(context.l10n.timetableTitle),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.l10n.refresh,
             icon: const Icon(Icons.refresh),
             onPressed: () {
               if (role == 'teacher') {
@@ -59,16 +87,19 @@ class UserTimetableScreen extends ConsumerWidget {
                 return Padding(
                   padding: const EdgeInsets.only(right: 8.0),
                   child: ChoiceChip(
-                    label: Text(day),
+                    label: Text(_dayLabel(context, day)),
                     selected: isSelected,
                     selectedColor: AppColors.primary,
                     labelStyle: TextStyle(
                       color: isSelected ? Colors.white : Colors.black,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                     ),
                     onSelected: (selected) {
                       if (selected) {
-                        ref.read(selectedTimetableDayProvider.notifier).state = day;
+                        ref.read(selectedTimetableDayProvider.notifier).state =
+                            day;
                       }
                     },
                   ),
@@ -83,10 +114,28 @@ class UserTimetableScreen extends ConsumerWidget {
             child: timetableAsync.when(
               data: (slots) {
                 if (slots.isEmpty) {
-                  return const Center(
-                    child: Text(
-                      'No classes scheduled for this day.',
-                      style: TextStyle(color: Colors.grey),
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.event_busy_outlined,
+                            size: 64,
+                            color: Colors.grey.shade400,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            context.l10n.noClassesToday,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.poppins(
+                              fontSize: 14,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 }
@@ -99,32 +148,59 @@ class UserTimetableScreen extends ConsumerWidget {
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
                       elevation: 2,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: AppColors.primary.withOpacity(0.1),
-                          child: const Icon(Icons.schedule, color: AppColors.primary),
+                          backgroundColor: AppColors.primary.withValues(
+                            alpha: 0.1,
+                          ),
+                          child: const Icon(
+                            Icons.schedule,
+                            color: AppColors.primary,
+                          ),
                         ),
                         title: Text(
                           slot.subject,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
                         ),
                         subtitle: Text(
-                          '${slot.startTime} - ${slot.endTime}\nTeacher: ${slot.teacherName ?? "TBD"} • ${slot.roomNumber ?? "Room 101"}',
-                          style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                          (slot.roomNumber == null || slot.roomNumber!.isEmpty)
+                              ? context.l10n.slotDetailsNoRoom(
+                                  slot.startTime,
+                                  slot.endTime,
+                                  slot.teacherName ?? context.l10n.tbd,
+                                )
+                              : context.l10n.slotDetails(
+                                  slot.startTime,
+                                  slot.endTime,
+                                  slot.teacherName ?? context.l10n.tbd,
+                                  slot.roomNumber!,
+                                ),
+                          style: TextStyle(
+                            color: Colors.grey.shade700,
+                            fontSize: 12,
+                          ),
                         ),
                         trailing: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.1),
+                            color: AppColors.primary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             '${slot.board} ${slot.standard}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
+                              color: context.headingColor,
                             ),
                           ),
                         ),
@@ -134,7 +210,8 @@ class UserTimetableScreen extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Error loading timetable: $err')),
+              error: (err, stack) =>
+                  Center(child: Text(context.l10n.couldNotLoadTimetable)),
             ),
           ),
         ],
