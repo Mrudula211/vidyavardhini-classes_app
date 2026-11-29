@@ -78,7 +78,11 @@ class StudentHomeworkListScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.assignment_outlined, size: 64, color: AppColors.lightOutline),
+                    const Icon(
+                      Icons.assignment_outlined,
+                      size: 64,
+                      color: AppColors.lightOutline,
+                    ),
                     const SizedBox(height: 16),
                     Text(
                       context.l10n.noActiveHomework,

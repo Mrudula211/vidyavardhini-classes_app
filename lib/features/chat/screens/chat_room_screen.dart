@@ -99,9 +99,16 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
               data: (messages) {
                 if (messages.isEmpty) {
                   return Center(
-                    child: Text(
-                      context.l10n.noMessagesTypeDoubt,
-                      style: const TextStyle(color: Colors.grey),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.chat_bubble_outline, size: 64, color: Colors.grey.shade400),
+                        const SizedBox(height: 16),
+                        Text(
+                          context.l10n.noMessagesTypeDoubt,
+                          style: TextStyle(color: Colors.grey.shade600),
+                        ),
+                      ],
                     ),
                   );
                 }

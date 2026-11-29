@@ -142,7 +142,10 @@ class StudentClassworkListScreen extends ConsumerWidget {
                         const SizedBox(height: 2),
                         Text(
                           context.l10n.publishedBy(cw.teacherName!),
-                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                       if (cw.description != null &&
