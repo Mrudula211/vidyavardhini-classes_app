@@ -190,7 +190,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
               const SizedBox(height: 14),
               Semantics(
                 button: true,
-                label: 'Date of birth',
+                label: 'Select date of birth',
                 hint: 'Tap to select the student\'s date of birth',
                 child: InkWell(
                   onTap: _pickDob,
