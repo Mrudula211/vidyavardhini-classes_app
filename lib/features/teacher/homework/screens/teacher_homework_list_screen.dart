@@ -32,7 +32,8 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Refresh',
             icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(teacherHomeworkListProvider(user.id)),
+            onPressed: () =>
+                ref.invalidate(teacherHomeworkListProvider(user.id)),
           ),
         ],
       ),
@@ -74,6 +75,20 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
         data: (homeworkList) {
           if (homeworkList.isEmpty) {
             return Center(
+<<<<<<< HEAD
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.assignment_outlined,
+                      size: 64, color: Colors.grey.shade400),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'No homework created yet.\nTap "+ Create Homework" to publish an assignment.',
+                    style: TextStyle(color: Colors.grey, fontSize: 16),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+=======
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
@@ -88,6 +103,7 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+>>>>>>> origin/main
               ),
             );
           }
@@ -101,7 +117,8 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
               return Card(
                 margin: const EdgeInsets.only(bottom: 12),
                 elevation: 2,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
@@ -111,7 +128,8 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: AppColors.primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
@@ -138,15 +156,18 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
                       const SizedBox(height: 8),
                       Text(
                         hw.title,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
                       ),
-                      if (hw.description != null && hw.description!.isNotEmpty) ...[
+                      if (hw.description != null &&
+                          hw.description!.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(
                           hw.description!,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                          style: TextStyle(
+                              color: Colors.grey.shade700, fontSize: 13),
                         ),
                       ],
                       AttachmentList(attachments: hw.attachments),
@@ -158,6 +179,12 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
             ),
           );
         },
+<<<<<<< HEAD
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, stack) =>
+            Center(child: Text('Error loading homework: $err')),
+=======
+>>>>>>> origin/main
       ),
       floatingActionButton: FloatingActionButton.extended(
         tooltip: 'Create Homework',

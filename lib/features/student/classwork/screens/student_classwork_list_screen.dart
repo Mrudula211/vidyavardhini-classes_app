@@ -31,7 +31,8 @@ class StudentClassworkListScreen extends ConsumerWidget {
           IconButton(
             tooltip: context.l10n.refresh,
             icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(studentClassworkListProvider(user.id)),
+            onPressed: () =>
+                ref.invalidate(studentClassworkListProvider(user.id)),
           ),
         ],
       ),
@@ -73,6 +74,20 @@ class StudentClassworkListScreen extends ConsumerWidget {
         data: (classworkList) {
           if (classworkList.isEmpty) {
             return Center(
+<<<<<<< HEAD
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.menu_book_outlined,
+                      size: 64, color: Colors.grey.shade400),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'No classwork notes published for your class yet.',
+                    style: TextStyle(color: Colors.grey, fontSize: 16),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+=======
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
@@ -87,6 +102,7 @@ class StudentClassworkListScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+>>>>>>> origin/main
               ),
             );
           }
@@ -101,14 +117,16 @@ class StudentClassworkListScreen extends ConsumerWidget {
               return Card(
                 margin: const EdgeInsets.only(bottom: 12),
                 elevation: 2,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: AppColors.primary.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
@@ -125,16 +143,24 @@ class StudentClassworkListScreen extends ConsumerWidget {
                       const SizedBox(height: 10),
                       Text(
                         cw.title,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       if (cw.teacherName != null) ...[
                         const SizedBox(height: 2),
                         Text(
+<<<<<<< HEAD
+                          'Published by: ${cw.teacherName}',
+                          style: TextStyle(
+                              color: Colors.grey.shade600, fontSize: 12),
+=======
                           context.l10n.publishedBy(cw.teacherName!),
                           style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+>>>>>>> origin/main
                         ),
                       ],
-                      if (cw.description != null && cw.description!.isNotEmpty) ...[
+                      if (cw.description != null &&
+                          cw.description!.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Container(
                           padding: const EdgeInsets.all(10),
@@ -157,6 +183,12 @@ class StudentClassworkListScreen extends ConsumerWidget {
             ),
           );
         },
+<<<<<<< HEAD
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, stack) =>
+            Center(child: Text('Error loading classwork: $err')),
+=======
+>>>>>>> origin/main
       ),
     );
   }
