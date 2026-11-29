@@ -62,3 +62,15 @@ class AppColors {
   static const Color heatmapLow = Color(0xFFC62828);
   static const Color heatmapNone = Color(0xFFEEEEEE);
 }
+
+/// Text colours for the single light (parchment) theme.
+extension ThemeTone on BuildContext {
+  /// Headings and emphasis.
+  Color get headingColor => AppColors.maroon;
+
+  /// Regular body text.
+  Color get bodyTextColor => AppColors.brown;
+
+  /// Secondary / hint text.
+  Color get mutedTextColor => AppColors.brownLight.withValues(alpha: 0.8);
+}

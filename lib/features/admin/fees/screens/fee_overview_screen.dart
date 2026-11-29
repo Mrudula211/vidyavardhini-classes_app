@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/fee_model.dart';
+import '../../../../shared/widgets/offline_banner.dart';
 import '../../../fees/providers/fee_providers.dart';
 import '../widgets/add_payment_sheet.dart';
 
@@ -15,6 +19,7 @@ class FeeOverviewScreen extends ConsumerStatefulWidget {
 
 class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
   bool _isGenerating = false;
 
   final List<String> _months = [
@@ -24,11 +29,13 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _generateMonthlyFees() async {
+    if (!guardOnline(context, ref)) return;
     final month = ref.read(selectedFeeMonthProvider);
     final year = ref.read(selectedFeeYearProvider);
 
@@ -66,7 +73,6 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
   Widget build(BuildContext context) {
     final selectedMonth = ref.watch(selectedFeeMonthProvider);
     final selectedYear = ref.watch(selectedFeeYearProvider);
-    final selectedStatus = ref.watch(selectedFeeStatusFilterProvider);
     final feeOverviewAsync = ref.watch(adminFeeOverviewProvider);
 
     return Scaffold(
@@ -145,7 +151,13 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onChanged: (val) {
-                    ref.read(feeSearchQueryProvider.notifier).state = val;
+                    _searchDebounce?.cancel();
+                    _searchDebounce = Timer(
+                      const Duration(milliseconds: 350),
+                      () {
+                        ref.read(feeSearchQueryProvider.notifier).state = val;
+                      },
+                    );
                   },
                 ),
                 const SizedBox(height: 12),
@@ -167,7 +179,12 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
                       ),
                     ),
                     ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                      ),
                       onPressed: _isGenerating ? null : _generateMonthlyFees,
                       icon: _isGenerating
                           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
@@ -208,23 +225,82 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
                     // Student Fee List
                     Expanded(
                       child: feeList.isEmpty
-                          ? const Center(
-                              child: Text('No fee records for this period.\nTap "Generate" to create monthly fee records.'),
+                          ? RefreshIndicator(
+                              onRefresh: () async =>
+                                  ref.invalidate(adminFeeOverviewProvider),
+                              child: ListView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                children: [
+                                  const SizedBox(height: 60),
+                                  Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(24),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.receipt_long_outlined,
+                                            size: 48,
+                                            color: AppColors.lightOutline,
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Text(
+                                            'No fee records for this period.\n'
+                                            'Tap "Generate" to create monthly fee records.',
+                                            textAlign: TextAlign.center,
+                                            style: AppTypography.poppins(
+                                              fontSize: 14,
+                                              color: context.mutedTextColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             )
-                          : ListView.builder(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                              itemCount: feeList.length,
-                              itemBuilder: (context, index) {
-                                final item = feeList[index];
-                                return _buildFeeCard(context, item);
-                              },
+                          : RefreshIndicator(
+                              onRefresh: () async =>
+                                  ref.invalidate(adminFeeOverviewProvider),
+                              child: ListView.builder(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                itemCount: feeList.length,
+                                itemBuilder: (context, index) {
+                                  final item = feeList[index];
+                                  return _buildFeeCard(context, item);
+                                },
+                              ),
                             ),
                     ),
                   ],
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Error loading fee overview: $err')),
+              error: (err, stack) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline_rounded,
+                          size: 40, color: AppColors.maroon,),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Could not load fee overview.\n$err',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.poppins(fontSize: 13),
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton(
+                        onPressed: () => ref.invalidate(adminFeeOverviewProvider),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -241,7 +317,7 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
       child: FilterChip(
         selected: isSelected,
         label: Text(label),
-        selectedColor: AppColors.primary.withOpacity(0.2),
+        selectedColor: AppColors.primary.withValues(alpha: 0.2),
         checkmarkColor: AppColors.primary,
         onSelected: (selected) {
           ref.read(selectedFeeStatusFilterProvider.notifier).state = value;
@@ -254,9 +330,9 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withOpacity(0.5)),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Column(
         children: [
@@ -292,10 +368,10 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: AppColors.primary.withOpacity(0.1),
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                   child: Text(
                     item.studentName != null && item.studentName!.isNotEmpty ? item.studentName![0].toUpperCase() : 'S',
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
+                    style: TextStyle(fontWeight: FontWeight.bold, color: context.headingColor),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -317,7 +393,7 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.1),
+                    color: statusColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: statusColor),
                   ),
@@ -346,6 +422,8 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.green,
                       foregroundColor: Colors.white,
+                      minimumSize: Size.zero,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                     ),
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('Record Payment'),
@@ -362,9 +440,32 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
                   ),
               ],
             ),
+            if (item.status != 'paid')
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => _sendReminder(item),
+                  icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                  label: const Text('Send reminder'),
+                ),
+              ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _sendReminder(MonthlyFeeModel item) async {
+    if (!guardOnline(context, ref)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final message =
+          await ref.read(feeRepositoryProvider).sendFeeReminder(item.studentId);
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not send reminder: $e')),
+      );
+    }
   }
 }

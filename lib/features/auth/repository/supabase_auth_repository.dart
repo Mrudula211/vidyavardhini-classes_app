@@ -1,5 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/cache_service.dart';
+import '../../../core/services/session_store.dart';
+import '../../../core/utils/login_identifier.dart';
 import 'auth_repository.dart';
 
 class SupabaseAuthRepository implements AuthRepository {
@@ -9,39 +12,64 @@ class SupabaseAuthRepository implements AuthRepository {
       : _client = client ?? Supabase.instance.client;
 
   @override
-  Future<void> sendOtp(String phone) async {
-    await _client.auth.signInWithOtp(
-      phone: phone,
-    );
+  Future<Session?> signInWithPassword(
+    LoginIdentifier id,
+    String password,
+  ) async {
+    final response = id.isEmail
+        ? await _client.auth.signInWithPassword(
+            email: id.email,
+            password: password,
+          )
+        : await _client.auth.signInWithPassword(
+            phone: id.phone,
+            password: password,
+          );
+    return response.session;
   }
 
   @override
-  Future<Session?> verifyOtp(String phone, String otp, String role) async {
-    await _client.auth.verifyOTP(
-      phone: phone,
-      token: otp,
-      type: OtpType.sms,
+  Future<void> sendEmailCode(String email) async {
+    // Accounts are created by the admin only; never create one here.
+    await _client.auth.signInWithOtp(email: email, shouldCreateUser: false);
+  }
+
+  @override
+  Future<Session?> verifyEmailCode(String email, String code) async {
+    final response = await _client.auth.verifyOTP(
+      email: email,
+      token: code,
+      type: OtpType.email,
     );
-
-    final session = _client.auth.currentSession;
-    final user = session?.user;
-    if (user == null) {
-      throw Exception('OTP verification failed. User session missing.');
+    final session = response.session ?? _client.auth.currentSession;
+    if (session == null) {
+      throw Exception('Code verification failed. Please try again.');
     }
-
-    await ensureUserProfile(user.id, phone, role);
     return session;
   }
 
   @override
+  Future<void> setPassword(String newPassword) async {
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
+  }
+
+  @override
   Future<void> signOut() async {
+    final userId = _client.auth.currentUser?.id;
     await _client.auth.signOut();
+    if (userId != null) await SessionStore.forget(userId);
+    // Cached fees, attendance and announcements belong to the person who
+    // just left; do not show them to the next user of this phone.
+    try {
+      await CacheService.instance.clear();
+    } catch (_) {
+      // Cache not initialised (tests) or already empty.
+    }
   }
 
   @override
   Stream<Session?> authStateChanges() {
-    return _client.auth.onAuthStateChange
-        .map((event) => event.session);
+    return _client.auth.onAuthStateChange.map((event) => event.session);
   }
 
   @override
@@ -79,84 +107,26 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<bool> isStudentPhoneRegistered(String phone) async {
-    final response = await _client
-        .from('users')
-        .select('id')
-        .eq('phone', phone)
-        .eq('role', 'student')
-        .maybeSingle();
-
-    return response != null;
-  }
-
-  @override
-  Future<Session?> signInWithEmailAndPassword(String email, String password) async {
-    final response = await _client.auth.signInWithPassword(
-      email: email,
-      password: password,
-    );
-    return response.session;
-  }
-
-  @override
-  Future<bool> verifyAdminCredentials(
-    String accessCode,
-    String password,
-  ) async {
+  Future<bool> confirmCurrentPassword(String password) async {
+    final user = _client.auth.currentUser;
+    if (user == null) return false;
     try {
-      final response = await _client.rpc(
-        'verify_admin_credentials',
-        params: {
-          'p_access_code': accessCode,
-          'p_password': password,
-        },
-      );
-      return response == true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  @override
-  Future<bool> verifyTeacherAccessCode(String accessCode) async {
-    try {
-      final response = await _client.rpc(
-        'verify_teacher_access_code',
-        params: {
-          'p_access_code': accessCode,
-        },
-      );
-      return response == true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  @override
-  Future<bool> ensureUserProfile(
-    String userId,
-    String phone,
-    String role,
-  ) async {
-    final existing = await _client
-        .from('users')
-        .select('id')
-        .eq('id', userId)
-        .maybeSingle();
-
-    if (existing is Map<String, dynamic>) {
+      final email = user.email;
+      final phone = user.phone;
+      if (email != null && email.isNotEmpty) {
+        await _client.auth.signInWithPassword(email: email, password: password);
+      } else if (phone != null && phone.isNotEmpty) {
+        await _client.auth.signInWithPassword(
+          phone: phone.startsWith('+') ? phone : '+$phone',
+          password: password,
+        );
+      } else {
+        return false;
+      }
       return true;
+    } on AuthException {
+      return false;
     }
-
-    await _client.from('users').insert({
-      'id': userId,
-      'phone': phone,
-      'role': role,
-      'created_at': DateTime.now().toIso8601String(),
-      'updated_at': DateTime.now().toIso8601String(),
-    });
-
-    return true;
   }
+
 }
