@@ -241,15 +241,15 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(
-                                  Icons.people_outline_rounded,
-                                  size: 48,
+                                  Icons.person_off_outlined,
+                                  size: 64,
                                   color: AppColors.lightOutline,
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 16),
                                 Text(
                                   'No students found.',
                                   style: AppTypography.poppins(
-                                    fontSize: 14,
+                                    fontSize: 16,
                                     color: context.mutedTextColor,
                                   ),
                                 ),
