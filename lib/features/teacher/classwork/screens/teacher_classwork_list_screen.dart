@@ -80,12 +80,19 @@ class TeacherClassworkListScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.menu_book_outlined, size: 48, color: AppColors.lightOutline),
+                    const Icon(
+                      Icons.menu_book_outlined,
+                      size: 48,
+                      color: AppColors.lightOutline,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'No classwork published yet.\nTap "+ Add Classwork" to publish class notes.',
                       textAlign: TextAlign.center,
-                      style: AppTypography.poppins(fontSize: 14, color: context.mutedTextColor),
+                      style: AppTypography.poppins(
+                        fontSize: 14,
+                        color: context.mutedTextColor,
+                      ),
                     ),
                   ],
                 ),

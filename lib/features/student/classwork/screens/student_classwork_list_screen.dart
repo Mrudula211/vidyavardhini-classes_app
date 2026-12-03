@@ -79,7 +79,11 @@ class StudentClassworkListScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.menu_book_outlined, size: 48, color: AppColors.lightOutline),
+                    const Icon(
+                      Icons.menu_book_outlined,
+                      size: 48,
+                      color: AppColors.lightOutline,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       context.l10n.noClasswork,
@@ -135,7 +139,10 @@ class StudentClassworkListScreen extends ConsumerWidget {
                         const SizedBox(height: 2),
                         Text(
                           context.l10n.publishedBy(cw.teacherName!),
-                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                       if (cw.description != null &&

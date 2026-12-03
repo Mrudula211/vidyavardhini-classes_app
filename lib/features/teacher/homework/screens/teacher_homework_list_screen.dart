@@ -80,12 +80,19 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.assignment_outlined, size: 48, color: AppColors.lightOutline),
+                    const Icon(
+                      Icons.assignment_outlined,
+                      size: 48,
+                      color: AppColors.lightOutline,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'No homework created yet.\nTap "+ Create Homework" to publish an assignment.',
                       textAlign: TextAlign.center,
-                      style: AppTypography.poppins(fontSize: 14, color: context.mutedTextColor),
+                      style: AppTypography.poppins(
+                        fontSize: 14,
+                        color: context.mutedTextColor,
+                      ),
                     ),
                   ],
                 ),
