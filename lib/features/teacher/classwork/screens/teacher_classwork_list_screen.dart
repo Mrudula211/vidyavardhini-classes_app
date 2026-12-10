@@ -82,10 +82,10 @@ class TeacherClassworkListScreen extends ConsumerWidget {
                   children: [
                     const Icon(
                       Icons.menu_book_outlined,
-                      size: 48,
+                      size: 64,
                       color: AppColors.lightOutline,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     Text(
                       'No classwork published yet.\nTap "+ Add Classwork" to publish class notes.',
                       textAlign: TextAlign.center,
