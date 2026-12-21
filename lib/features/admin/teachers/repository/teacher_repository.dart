@@ -19,6 +19,23 @@ class TeacherRepository {
     return list;
   }
 
+  /// Teachers assigned to a class (any subject), as {teacher uuid -> subjects}.
+  Future<Map<String, List<String>>> fetchAssignedToClass(
+    String board,
+    String standard,
+  ) async {
+    final data = await _client
+        .from('teacher_assignments')
+        .select('teacher_id, subject')
+        .eq('board', board)
+        .eq('standard', standard);
+    final out = <String, List<String>>{};
+    for (final r in data as List) {
+      (out[r['teacher_id'] as String] ??= []).add(r['subject'] as String);
+    }
+    return out;
+  }
+
   Future<TeacherModel?> fetchTeacherDetail(String id) async {
     final data = await _client
         .from('teacher_profiles')

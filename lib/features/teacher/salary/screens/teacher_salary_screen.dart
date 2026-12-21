@@ -222,6 +222,17 @@ class TeacherSalaryScreen extends ConsumerWidget {
                 _summaryColumn('Absent Days', '${record.absentDays}'),
               ],
             ),
+            const SizedBox(height: 12),
+            Text(
+              '₹${record.monthlySalary.toStringAsFixed(0)} ÷ ${record.workingDays} days '
+              '= ₹${record.dailySalary.toStringAsFixed(2)} per day\n'
+              '₹${record.dailySalary.toStringAsFixed(2)} × ${record.presentDays} days present '
+              '= ₹${record.earnedSalary.toStringAsFixed(2)}',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.85),
+                fontSize: 12,
+              ),
+            ),
           ],
         ),
       ),

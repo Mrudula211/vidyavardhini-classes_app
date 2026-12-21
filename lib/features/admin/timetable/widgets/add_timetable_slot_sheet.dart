@@ -96,6 +96,9 @@ class _AddTimetableSlotSheetState extends ConsumerState<AddTimetableSlotSheet> {
   @override
   Widget build(BuildContext context) {
     final teachersAsync = ref.watch(teacherListProvider);
+    final assigned = ref
+        .watch(classTeachersProvider((board: widget.board, standard: widget.standard)))
+        .valueOrNull;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -185,13 +188,23 @@ class _AddTimetableSlotSheetState extends ConsumerState<AddTimetableSlotSheet> {
               const SizedBox(height: 12),
 
               teachersAsync.when(
-                data: (teachers) {
+                data: (all) {
+                  // Only teachers the admin assigned to this class.
+                  final teachers = assigned == null
+                      ? all
+                      : all.where((t) => assigned.containsKey(t.id)).toList();
+                  if (_selectedTeacherId != null &&
+                      !teachers.any((t) => t.id == _selectedTeacherId)) {
+                    _selectedTeacherId = null;
+                  }
                   return DropdownButtonFormField<String>(
                     initialValue: _selectedTeacherId,
-                    decoration: const InputDecoration(
-                      labelText: 'Assign Teacher (Optional)',
-                      prefixIcon: Icon(Icons.person),
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: teachers.isEmpty
+                          ? 'No teacher assigned to this class yet'
+                          : 'Assign Teacher (Optional)',
+                      prefixIcon: const Icon(Icons.person),
+                      border: const OutlineInputBorder(),
                     ),
                     items: [
                       const DropdownMenuItem(value: null, child: Text('None (Unassigned)')),

@@ -47,7 +47,12 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
             year: year,
           );
 
+      // Wait for the reloaded list so the new rows are on screen when the
+      // snackbar appears.
       ref.invalidate(adminFeeOverviewProvider);
+      try {
+        await ref.read(adminFeeOverviewProvider.future);
+      } catch (_) {}
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

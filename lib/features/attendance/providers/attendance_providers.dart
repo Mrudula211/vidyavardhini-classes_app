@@ -20,6 +20,12 @@ final teacherAssignedClassesProvider = FutureProvider.family<List<Map<String, St
   return repo.fetchTeacherAssignedClasses(teacherId);
 });
 
+final teacherAssignmentListProvider = FutureProvider.autoDispose
+    .family<List<({String board, String standard, String subject})>, String>(
+        (ref, teacherId) {
+  return ref.watch(attendanceRepositoryProvider).fetchTeacherAssignments(teacherId);
+});
+
 final studentsForAttendanceProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final repo = ref.watch(attendanceRepositoryProvider);
   final board = ref.watch(selectedAttendanceBoardProvider);

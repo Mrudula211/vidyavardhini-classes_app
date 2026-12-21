@@ -14,6 +14,27 @@ class AttendanceRepository {
   AttendanceRepository({SupabaseClient? client})
       : _client = client ?? Supabase.instance.client;
 
+  /// Every class + subject assigned to the teacher.
+  Future<List<({String board, String standard, String subject})>>
+      fetchTeacherAssignments(String teacherId) async {
+    final data = await _client
+        .from('teacher_assignments')
+        .select('board, standard, subject')
+        .eq('teacher_id', teacherId)
+        .order('board')
+        .order('standard')
+        .order('subject');
+    return (data as List)
+        .map(
+          (r) => (
+            board: r['board'] as String,
+            standard: r['standard'] as String,
+            subject: r['subject'] as String,
+          ),
+        )
+        .toList();
+  }
+
   Future<List<Map<String, String>>> fetchTeacherAssignedClasses(
     String teacherId,
   ) async {
