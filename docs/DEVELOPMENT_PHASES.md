@@ -336,6 +336,8 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 - Seeded 4 teachers (TCH0012-15) and 11 students (STU0004-14) in the live DB; all 3 roles tested at once on 3 emulators.
 - Passed: admin add student/teacher, class assignment, attendance, homework, classwork, fees (generate, partial payment, reminder), announcements, timetable, two live chats, 22 RLS isolation checks.
 - Fixed: teacher picker cached (autoDispose), UTC timestamps now local, dashboard greetings show the name, absence reason readable, class notices name their class.
+- Open findings (not fixed): no admin screen to record/generate teacher salary (teacher salary screen is read-only and empty); live geofence is not saved yet so GPS check-in answers "not configured" (admin must save it from Geofence Settings while standing at the institute); Generate-fees list may need one manual Refresh; audit log has no rows for attendance, timetable, announcements, assignments.
+
 
 #### Sweep fixes (2026-12-21)
 - [x] Migration 025 `teacher_directory`: students see teacher names and can start a doubt chat (name-only mirror; salary/email stay private)
