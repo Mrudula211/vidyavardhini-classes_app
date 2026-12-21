@@ -1171,3 +1171,6 @@ CREATE INDEX ON notifications (user_id, is_read, created_at DESC);
 ### Migration 027 (subject check + more audit)
 - `homework` / `classwork` policy "teacher own": WITH CHECK now also requires a `teacher_assignments` row with the same board, standard AND subject (case/space-insensitive).
 - New `private.audit_row` triggers: `student_attendance` (INSERT), `teacher_attendance` (INSERT/UPDATE), `announcements`, `timetable_slots`, `teacher_assignments`.
+
+### Migration 028 (student_directory)
+- `student_directory(id PK -> student_profiles, student_id, full_name)`: name-only mirror kept in sync by the `sync_student_directory` trigger. RLS SELECT only for the student themself, the admin, or a teacher who shares a `chat_rooms` row with that student. `chat_rooms.student_id` gets a second FK (`chat_rooms_student_directory_fk`) so the app embeds `student_profiles:student_directory(full_name)`; the app falls back to the old embed if the migration is not applied.

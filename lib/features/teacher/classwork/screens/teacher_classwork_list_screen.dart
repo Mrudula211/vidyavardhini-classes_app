@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/routes.dart';
+import '../../../../shared/widgets/confirm_delete.dart';
+import '../../../../shared/widgets/offline_banner.dart';
+import '../../../../core/utils/friendly_error.dart';
 import '../../../../shared/widgets/attachment_list.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -151,6 +154,33 @@ class TeacherClassworkListScreen extends ConsumerWidget {
                         ),
                       ],
                       AttachmentList(attachments: cw.attachments),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: () async {
+                            if (!guardOnline(context, ref)) return;
+                            if (!await confirmDelete(context, 'classwork')) return;
+                            try {
+                              await ref
+                                  .read(contentRepositoryProvider)
+                                  .deleteClasswork(cw.id);
+                              ref.invalidate(teacherClassworkListProvider(user.id));
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Could not delete: ${friendlyError(e)}',
+                                    ),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: const Text('Delete'),
+                        ),
+                      ),
                     ],
                   ),
                 ),

@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/friendly_error.dart';
+import '../../../shared/widgets/confirm_delete.dart';
+import '../../../shared/widgets/offline_banner.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../providers/announcement_providers.dart';
 import '../../../l10n/l10n_context.dart';
@@ -125,6 +128,36 @@ class AnnouncementListScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 8),
 
+                      if (role == 'admin')
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: () async {
+                              if (!guardOnline(context, ref)) return;
+                              if (!await confirmDelete(context, 'announcement')) {
+                                return;
+                              }
+                              try {
+                                await ref
+                                    .read(announcementRepositoryProvider)
+                                    .deleteAnnouncement(item.id);
+                                ref.invalidate(userAnnouncementsProvider);
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Could not delete: ${friendlyError(e)}',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            label: const Text('Delete'),
+                          ),
+                        ),
                       Align(
                         alignment: Alignment.centerRight,
                         child: Container(

@@ -337,7 +337,7 @@ class _AdminSalaryScreenState extends ConsumerState<AdminSalaryScreen> {
                 '= ${_rate(s.dailySalary)} per day',
               ),
               Text(
-                '${_rate(s.dailySalary)} × ${s.presentDays} days present',
+                '${_rate(s.dailySalary)} × ${s.presentDays} ${s.presentDays == 1 ? 'day' : 'days'} present',
               ),
               Text(
                 'Earned: ${_money(s.earnedSalary)}',

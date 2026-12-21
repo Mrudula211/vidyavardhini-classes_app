@@ -170,7 +170,7 @@ class _GeofenceSettingsScreenState
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Teachers entering within this radius will be automatically marked present on app open.',
+                          'Teachers entering within this radius will be automatically marked present as soon as they arrive (while the app is running).',
                           style: TextStyle(fontSize: 13),
                         ),
                       ),
