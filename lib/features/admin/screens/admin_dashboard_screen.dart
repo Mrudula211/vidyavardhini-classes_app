@@ -172,6 +172,14 @@ class AdminDashboardScreen extends ConsumerWidget {
                       ),
                       _buildDashboardCard(
                         context,
+                        title: 'Teacher Salary',
+                        subtitle: 'Monthly Payroll',
+                        icon: Icons.account_balance_wallet_rounded,
+                        color: const Color(0xFF6D4C41),
+                        onTap: () => context.push(Routes.adminSalary),
+                      ),
+                      _buildDashboardCard(
+                        context,
                         title: 'Revenue Analytics',
                         subtitle: 'Annual Reports',
                         icon: Icons.insights_rounded,

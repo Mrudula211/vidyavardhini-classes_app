@@ -19,6 +19,7 @@ class Routes {
   static const String adminTeacherAdd = '/admin/teachers/add';
   static const String adminTeacherDetail = '/admin/teachers/:id';
   static const String adminFees = '/admin/fees';
+  static const String adminSalary = '/admin/salary';
   static const String adminRevenue = '/admin/revenue';
   static const String adminAnnouncementCreate = '/admin/announcements/create';
   static const String adminAttendance = '/admin/attendance';

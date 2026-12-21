@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../constants/routes.dart';
+import '../../features/admin/salary/screens/admin_salary_screen.dart';
 import '../../features/auth/providers/auth_providers.dart';
 import '../../features/auth/screens/splash_screen.dart';
 import '../../features/auth/screens/welcome_screen.dart';
@@ -175,6 +176,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.adminFees,
         builder: (context, state) => const FeeOverviewScreen(),
+      ),
+      GoRoute(
+        path: Routes.adminSalary,
+        builder: (context, state) => const AdminSalaryScreen(),
       ),
       GoRoute(
         path: Routes.adminRevenue,
