@@ -11,6 +11,6 @@ CREATE POLICY "chat_rooms: student create" ON public.chat_rooms FOR INSERT
     auth.uid() = student_id
     AND EXISTS (
       SELECT 1 FROM public.teacher_directory d
-      WHERE d.id = teacher_id AND d.is_active
+      WHERE d.id = chat_rooms.teacher_id AND d.is_active
     )
   );

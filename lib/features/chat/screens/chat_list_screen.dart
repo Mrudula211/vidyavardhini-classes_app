@@ -167,6 +167,10 @@ class ChatListScreen extends ConsumerWidget {
 
   void _showStartChatDialog(
       BuildContext context, WidgetRef ref, String studentId,) {
+    // The sheet's own context/ref are disposed once it closes, so the tap
+    // handler below must use the screen's (these two).
+    final screenContext = context;
+    final screenRef = ref;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -209,17 +213,17 @@ class ChatListScreen extends ConsumerWidget {
                             title: Text(teacher.name),
                             onTap: () async {
                               Navigator.pop(ctx);
-                              final messenger = ScaffoldMessenger.of(context);
+                              final messenger = ScaffoldMessenger.of(screenContext);
                               try {
-                                final roomId = await ref
+                                final roomId = await screenRef
                                     .read(chatRepositoryProvider)
                                     .getOrCreateChatRoom(
                                       studentId: studentId,
                                       teacherId: teacher.id,
                                     );
-                                ref.invalidate(userChatRoomsProvider);
-                                if (context.mounted) {
-                                  await context.push('/chat/$roomId');
+                                screenRef.invalidate(userChatRoomsProvider);
+                                if (screenContext.mounted) {
+                                  await screenContext.push('/chat/$roomId');
                                 }
                               } catch (e) {
                                 messenger.showSnackBar(SnackBar(

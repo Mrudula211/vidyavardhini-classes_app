@@ -40,8 +40,8 @@ You need to do the following manually:
 
 ## 2. Do this next (about 15 minutes)
 
-0b. [ ] **Run migration 026** (`supabase/migrations/026_chat_room_create_fix.sql`) the same way: SQL Editor > New query > paste > Run. Without it a student's Ask a doubt > Choose a teacher closes with an error.
-0. [ ] **Run migration 025** (teacher names for students): open Supabase > SQL Editor > New query, paste the whole of `supabase/migrations/025_teacher_directory.sql`, click Run. It should say Success. Then install the next build and check a student can open Ask a doubt > Choose a teacher and sees the teacher's name on the timetable. **Install the app update only after this**, otherwise student homework, classwork, timetable and chat screens fail to load.
+0b. [x] (done and verified 2026-12-21 on three emulators: student starts a chat, teacher replies, both see messages live) **Run migration 026** (`supabase/migrations/026_chat_room_create_fix.sql`) the same way: SQL Editor > New query > paste > Run. Without it a student's Ask a doubt > Choose a teacher closes with an error.
+0. [x] (done 2026-12-21; student timetable shows the teacher name, Ask a doubt lists teachers) **Run migration 025** (teacher names for students): open Supabase > SQL Editor > New query, paste the whole of `supabase/migrations/025_teacher_directory.sql`, click Run. It should say Success. Then install the next build and check a student can open Ask a doubt > Choose a teacher and sees the teacher's name on the timetable. **Install the app update only after this**, otherwise student homework, classwork, timetable and chat screens fail to load.
 
 1. [x] (done 2026-12-21: all checks below returned `true` for 013-019; 020-023 were confirmed in section 7) **Check which migrations are applied.** In the Supabase SQL Editor run this. Every column should say `true`:
    ```sql

@@ -333,6 +333,7 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 
 #### Sweep fixes (2026-12-21)
 - [x] Migration 025 `teacher_directory`: students see teacher names and can start a doubt chat (name-only mirror; salary/email stay private)
+- [x] Chat start fixed: migration 026 (policy checks `teacher_directory`) and the picker no longer reuses the closed sheet's `ref` (that threw a StateError after the room was created). Verified live student <-> teacher chat on two emulators
 - [x] Admin can restore a banned student (Student detail > Restore access)
 - [x] Student timetable card argument order + `HH:mm` times
 
