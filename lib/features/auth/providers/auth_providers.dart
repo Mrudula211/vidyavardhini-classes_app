@@ -21,6 +21,10 @@ final currentUserIdProvider = Provider<String?>((ref) {
   return ref.watch(authRepositoryProvider).currentUser?.id;
 });
 
+/// Set when the router signs someone out because their account is banned,
+/// rejected or missing; the welcome screen shows it once.
+final accessBlockedProvider = StateProvider<bool>((ref) => false);
+
 final currentUserProvider = Provider<User?>((ref) {
   ref.watch(currentUserIdProvider);
   return ref.watch(authRepositoryProvider).currentUser;

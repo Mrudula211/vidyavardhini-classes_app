@@ -44,6 +44,10 @@ class AppLocalizationsMr extends AppLocalizations {
       'तुम्ही ऑफलाइन आहात. बदल करण्यासाठी इंटरनेटशी जोडा.';
 
   @override
+  String get accessBlocked =>
+      'तुमचे खाते सक्रिय नाही. कृपया संस्थेशी संपर्क करा.';
+
+  @override
   String get welcomeTagline => 'मनाचे पोषण, भविष्याची घडण';
 
   @override

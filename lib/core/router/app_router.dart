@@ -96,6 +96,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         );
       }
       if (decision.signOut) {
+        ref.read(accessBlockedProvider.notifier).state = true;
         // Through the repository so the local cache and remembered role/status
         // are cleared as well.
         await ref.read(authRepositoryProvider).signOut();
