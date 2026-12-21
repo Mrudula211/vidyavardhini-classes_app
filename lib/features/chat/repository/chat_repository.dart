@@ -7,6 +7,11 @@ class ChatRepository {
   final SupabaseClient _client;
 
   /// Max messages kept in the realtime stream window (UI + memory).
+  static const String _selectWithDirectory =
+      '*, student_profiles:student_directory(full_name), teacher_profiles:teacher_directory(full_name)';
+  static const String _selectLegacy =
+      '*, student_profiles(*), teacher_profiles:teacher_directory(full_name)';
+
   static const int messageWindowSize = AppConstants.pageSize * 4;
 
   ChatRepository({SupabaseClient? client})
@@ -16,17 +21,23 @@ class ChatRepository {
     required String userId,
     required String role,
   }) async {
-    dynamic query = _client
-        .from('chat_rooms')
-        .select('*, student_profiles(*), teacher_profiles:teacher_directory(full_name)');
-
-    if (role == 'student') {
-      query = query.eq('student_id', userId);
-    } else if (role == 'teacher') {
-      query = query.eq('teacher_id', userId);
+    Future<dynamic> run(String select) {
+      dynamic query = _client.from('chat_rooms').select(select);
+      if (role == 'student') {
+        query = query.eq('student_id', userId);
+      } else if (role == 'teacher') {
+        query = query.eq('teacher_id', userId);
+      }
+      return query.order('last_message_at', ascending: false);
     }
 
-    final data = await query.order('last_message_at', ascending: false);
+    dynamic data;
+    try {
+      data = await run(_selectWithDirectory);
+    } on PostgrestException {
+      // Migration 028 (student_directory) not applied yet: old behaviour.
+      data = await run(_selectLegacy);
+    }
     return (data as List).map((j) => ChatRoomModel.fromJson(j)).toList();
   }
 
@@ -108,11 +119,20 @@ class ChatRepository {
   }
 
   Future<ChatRoomModel?> fetchChatRoomById(String roomId) async {
-    final res = await _client
-        .from('chat_rooms')
-        .select('*, student_profiles(*), teacher_profiles:teacher_directory(full_name)')
-        .eq('id', roomId)
-        .maybeSingle();
+    dynamic res;
+    try {
+      res = await _client
+          .from('chat_rooms')
+          .select(_selectWithDirectory)
+          .eq('id', roomId)
+          .maybeSingle();
+    } on PostgrestException {
+      res = await _client
+          .from('chat_rooms')
+          .select(_selectLegacy)
+          .eq('id', roomId)
+          .maybeSingle();
+    }
 
     if (res == null) return null;
     return ChatRoomModel.fromJson(res);

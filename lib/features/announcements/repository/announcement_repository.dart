@@ -49,6 +49,11 @@ class AnnouncementRepository {
     );
   }
 
+  /// Admin only (RLS: announcements admin write).
+  Future<void> deleteAnnouncement(String id) async {
+    await _client.from('announcements').delete().eq('id', id);
+  }
+
   Future<List<AnnouncementModel>> fetchUserAnnouncements({
     required String userId,
     required String role,

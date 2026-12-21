@@ -54,11 +54,28 @@ class _AttendanceMarkScreenState extends ConsumerState<AttendanceMarkScreen> {
                         message: 'No classes assigned to you.',
                       );
                     }
+                    // Start on a class the teacher really has.
+                    final owns = classes.any(
+                      (c) =>
+                          c['board'] == selectedBoard &&
+                          c['standard'] == selectedStandard,
+                    );
+                    if (!owns) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        ref.read(selectedAttendanceBoardProvider.notifier).state =
+                            classes.first['board']!;
+                        ref.read(selectedAttendanceStandardProvider.notifier).state =
+                            classes.first['standard']!;
+                      });
+                    }
                     return Row(
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<String>(
-                            initialValue: '${selectedBoard}_$selectedStandard',
+                            key: ValueKey('${selectedBoard}_$selectedStandard'),
+                            initialValue: owns
+                                ? '${selectedBoard}_$selectedStandard'
+                                : '${classes.first['board']}_${classes.first['standard']}',
                             decoration: const InputDecoration(
                               labelText: 'Select Class',
                               contentPadding: EdgeInsets.symmetric(

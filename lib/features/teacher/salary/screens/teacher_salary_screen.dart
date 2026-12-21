@@ -226,7 +226,7 @@ class TeacherSalaryScreen extends ConsumerWidget {
             Text(
               '₹${record.monthlySalary.toStringAsFixed(0)} ÷ ${record.workingDays} days '
               '= ₹${record.dailySalary.toStringAsFixed(2)} per day\n'
-              '₹${record.dailySalary.toStringAsFixed(2)} × ${record.presentDays} days present '
+              '₹${record.dailySalary.toStringAsFixed(2)} × ${record.presentDays} ${record.presentDays == 1 ? 'day' : 'days'} present '
               '= ₹${record.earnedSalary.toStringAsFixed(2)}',
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.85),

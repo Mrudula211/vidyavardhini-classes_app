@@ -94,6 +94,16 @@ class ContentRepository {
     }
   }
 
+  /// Deletes the teacher's own homework (RLS: teacher_id = auth.uid()).
+  /// Attachment rows go with it (ON DELETE CASCADE).
+  Future<void> deleteHomework(String id) async {
+    await _client.from('homework').delete().eq('id', id);
+  }
+
+  Future<void> deleteClasswork(String id) async {
+    await _client.from('classwork').delete().eq('id', id);
+  }
+
   Future<List<HomeworkModel>> fetchTeacherHomeworkList(String teacherId) {
     return fetchWithCacheFallback<HomeworkModel>(
       cacheKey: 'homework_teacher_$teacherId',
