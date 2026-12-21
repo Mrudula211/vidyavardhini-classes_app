@@ -138,6 +138,7 @@ chooses a role: the account decides.
   │           - Date · Reference · Notes
   │
   ├── /admin/revenue
+  ├── /admin/salary              (teacher payroll: generate, edit days, mark paid)
   │     ├── Monthly view (default — current month)
   │     │     Bar chart: expected vs collected
   │     │     Breakdown by standard / board
@@ -437,6 +438,7 @@ AdminDashboard
 
 | Route | Screen | Notes |
 |---|---|---|
+| `/admin/salary` | AdminSalaryScreen | Monthly teacher payroll: generate, edit days, mark paid |
 | `/teacher/check-in` | TeacherCheckInScreen | Status only; automatic GPS watcher calls `mark_teacher_present` |
 | `/admin/settings/academic-year` | PromotionScreen | CONFIRM -> password -> SMS OTP -> `promote_students` |
 | (pushed, not routed) | AttachmentViewerScreen | image/PDF viewer for homework & classwork attachments |
