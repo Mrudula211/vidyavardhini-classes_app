@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/friendly_error.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../providers/chat_providers.dart';
@@ -208,15 +209,24 @@ class ChatListScreen extends ConsumerWidget {
                             title: Text(teacher.name),
                             onTap: () async {
                               Navigator.pop(ctx);
-                              final roomId = await ref
-                                  .read(chatRepositoryProvider)
-                                  .getOrCreateChatRoom(
-                                    studentId: studentId,
-                                    teacherId: teacher.id,
-                                  );
-                              ref.invalidate(userChatRoomsProvider);
-                              if (context.mounted) {
-                                await context.push('/chat/$roomId');
+                              final messenger = ScaffoldMessenger.of(context);
+                              try {
+                                final roomId = await ref
+                                    .read(chatRepositoryProvider)
+                                    .getOrCreateChatRoom(
+                                      studentId: studentId,
+                                      teacherId: teacher.id,
+                                    );
+                                ref.invalidate(userChatRoomsProvider);
+                                if (context.mounted) {
+                                  await context.push('/chat/$roomId');
+                                }
+                              } catch (e) {
+                                messenger.showSnackBar(SnackBar(
+                                  content: Text(
+                                    'Could not start the chat: ${friendlyError(e)}',
+                                  ),
+                                ),);
                               }
                             },
                           );

@@ -1107,6 +1107,7 @@ CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users
 ### 9.19 Teacher directory (migration 025)
 
 - `teacher_directory(id PK -> teacher_profiles, teacher_id, full_name, is_active)`: name-only mirror of `teacher_profiles`, kept in sync by the `sync_teacher_directory` trigger (AFTER INSERT OR UPDATE, SECURITY DEFINER). RLS: any signed-in user may SELECT; no write policies. `teacher_profiles` itself stays admin/own-read only (salary, email, dob).
+- Migration 026 re-creates `chat_rooms: student create` to check `teacher_directory` (active teacher) instead of `users`, which students cannot read; without it students could never create a chat room.
 - Second foreign key `<table>_teacher_directory_fk` on `homework`, `classwork`, `timetable_slots` and `chat_rooms` (`teacher_id` -> `teacher_directory.id`) so the app embeds `teacher_profiles:teacher_directory(full_name)`; students see teacher names and can pick a teacher to chat with.
 
 ### 9.18 Login repair (migration 024)
