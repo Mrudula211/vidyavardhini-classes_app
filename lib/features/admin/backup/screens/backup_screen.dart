@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/providers/auth_providers.dart';
 import '../providers/backup_providers.dart';
+import '../../../../shared/widgets/offline_banner.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 /// Human-readable byte size formatter, e.g. 12400000 -> "11.8 MB".
 String formatBytes(int? bytes) {
@@ -31,6 +33,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   bool _isTriggering = false;
 
   Future<void> _triggerManualBackup() async {
+    if (!guardOnline(context, ref)) return;
     final admin = ref.read(currentUserProvider);
     if (admin == null) return;
 
@@ -53,7 +56,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to log backup request: $e')),
+          SnackBar(content: Text('Failed to log backup request: ${friendlyError(e)}')),
         );
       }
     } finally {
@@ -217,15 +220,25 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                     itemCount: logs.length,
                     itemBuilder: (context, index) {
                       final log = logs[index];
-                      final status = log['status']?.toString() ?? 'pending';
                       final createdAt = DateTime.tryParse(
                         log['created_at']?.toString() ?? '',
                       );
+                      final rawStatus = log['status']?.toString() ?? 'pending';
+                      // A backup finishes within a minute. One still
+                      // "pending" after 15 minutes never ran (e.g. before
+                      // the backup function was deployed).
+                      final stuck = rawStatus == 'pending' &&
+                          createdAt != null &&
+                          DateTime.now().difference(createdAt.toLocal()) >
+                              const Duration(minutes: 15);
+                      final status = stuck ? 'failed' : rawStatus;
                       final completedAt = DateTime.tryParse(
                         log['completed_at']?.toString() ?? '',
                       );
                       final sizeBytes = log['size_bytes'] as int?;
-                      final errorMsg = log['error_msg']?.toString();
+                      final errorMsg = stuck
+                          ? 'Did not run. Trigger a new backup if needed.'
+                          : log['error_msg']?.toString();
                       final statusColor = _statusColor(status);
 
                       return Card(
@@ -278,13 +291,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                               if (createdAt != null)
                                 Text(
                                   'Requested: '
-                                  '${DateFormat('d MMM yyyy, h:mm a').format(createdAt)}',
+                                  '${DateFormat('d MMM yyyy, h:mm a').format(createdAt.toLocal())}',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               if (completedAt != null)
                                 Text(
                                   'Completed: '
-                                  '${DateFormat('d MMM yyyy, h:mm a').format(completedAt)}',
+                                  '${DateFormat('d MMM yyyy, h:mm a').format(completedAt.toLocal())}',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               Text(

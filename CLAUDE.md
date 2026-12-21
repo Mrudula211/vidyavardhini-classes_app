@@ -187,6 +187,10 @@ lib/
 - A teacher's access code is their Supabase password (stored hashed by Supabase Auth only; the admin sets or resets it with `create_teacher_profile` / `admin_reset_user_password`). Student access codes are stored readable for the admin (`student_access_codes`, admin-read-only RLS).
 - Use Supabase Realtime for chat (`messages` table).
 - Storage buckets: `profile-photos`, `homework-attachments`, `classwork-attachments`, `chat-files`.
+- `teacher_profiles` is admin/own-read only (salary, email, dob). Anything a student or teacher needs to show a teacher's name must come from `teacher_directory` (name-only mirror, migrations 025/026): embed it as `teacher_profiles:teacher_directory(full_name)`. Never loosen `teacher_profiles` RLS for this.
+- A banned student can be restored by the admin (Student detail > Restore access, sets status `active`).
+- Every admin/teacher write in the app calls `guardOnline(context, ref)` first, and errors shown to users go through `friendlyError(e)` (`lib/core/utils/friendly_error.dart`), never raw `$e`.
+- After any new migration, add a numbered "run this SQL" step to `docs/OWNER_TODO.md` and tell the user before shipping an app build that depends on it.
 
 ---
 
@@ -220,6 +224,15 @@ lib/
 flutter pub get
 flutter gen-l10n
 flutter run --dart-define-from-file=.env
+
+# Run on the virtual phone (Android emulator "vidya_test") — no real phone needed
+.\run_emulator.ps1          # or double-click run_emulator.bat; -Cold for a full restart
+
+# Three virtual phones at once (one per role). Machine has ~15 GB RAM: close heavy apps first.
+#   vidya_test (4 GB) = student, vidya_teacher (2 GB) = teacher, vidya_admin (2 GB) = admin
+#   emulator -avd vidya_teacher -no-snapshot-load -no-audio    # adds emulator-5556, etc.
+#   adb -s emulator-5556 install -r build/app/outputs/flutter-apk/app-release.apk
+#   Never log in as the admin on the real phone for tests; admin credentials live only in .env
 
 # Code generation (Riverpod + Freezed)
 dart run build_runner build --delete-conflicting-outputs

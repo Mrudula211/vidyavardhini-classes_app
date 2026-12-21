@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../features/content/screens/attachment_viewer_screen.dart';
 import '../models/content_model.dart';
 import '../../l10n/l10n_context.dart';
+import '../../core/utils/friendly_error.dart';
 
 IconData attachmentIcon(String fileType) {
   switch (fileType) {
@@ -86,6 +87,6 @@ Future<void> openAttachment(BuildContext context, AttachmentModel a) async {
       );
     }
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Could not open file: $e')));
+    messenger.showSnackBar(SnackBar(content: Text('Could not open file: ${friendlyError(e)}')));
   }
 }

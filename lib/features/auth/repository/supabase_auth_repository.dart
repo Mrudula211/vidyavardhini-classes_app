@@ -107,6 +107,28 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<String?> fetchDisplayName(String userId) async {
+    final student = await _client
+        .from('student_profiles')
+        .select('full_name')
+        .eq('id', userId)
+        .maybeSingle();
+    if (student is Map<String, dynamic>) {
+      return student['full_name'] as String?;
+    }
+    // Teachers: teacher_directory is the name-only mirror readable by everyone.
+    final teacher = await _client
+        .from('teacher_directory')
+        .select('full_name')
+        .eq('id', userId)
+        .maybeSingle();
+    if (teacher is Map<String, dynamic>) {
+      return teacher['full_name'] as String?;
+    }
+    return null;
+  }
+
+  @override
   Future<bool> confirmCurrentPassword(String password) async {
     final user = _client.auth.currentUser;
     if (user == null) return false;

@@ -32,6 +32,8 @@ class _FakeRepo implements AuthRepository {
   @override
   Future<String?> fetchStudentStatus(String userId) async => null;
   @override
+  Future<String?> fetchDisplayName(String userId) async => null;
+  @override
   Future<Session?> signInWithPassword(LoginIdentifier id, String p) async =>
       null;
   @override

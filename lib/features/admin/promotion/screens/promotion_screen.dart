@@ -7,6 +7,7 @@ import '../../../../shared/widgets/offline_banner.dart';
 import '../../../auth/providers/auth_providers.dart';
 import '../providers/promotion_providers.dart';
 import '../repository/promotion_repository.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 /// Admin Settings -> Academic Year -> Promote Students.
 /// Flow (PRD 15.2): warning -> type CONFIRM -> password -> SMS OTP -> execute.
@@ -145,7 +146,7 @@ class _PromotionScreenState extends ConsumerState<PromotionScreen> {
       body: yearAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) =>
-            Center(child: Text('Could not load academic year.\n$e')),
+            Center(child: Text('Could not load academic year.\n${friendlyError(e)}')),
         data: (current) {
           if (current == null) {
             return const Center(child: Text('No current academic year found.'));

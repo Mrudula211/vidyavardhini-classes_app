@@ -6,6 +6,7 @@ import '../../core/services/storage_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/content/providers/content_providers.dart';
 import 'attachment_list.dart';
+import '../../core/utils/friendly_error.dart';
 
 /// "Attach files" control for create screens. The parent owns the list.
 class AttachmentPickerField extends ConsumerWidget {
@@ -33,7 +34,7 @@ class AttachmentPickerField extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Could not pick files: $e')));
+            .showSnackBar(SnackBar(content: Text('Could not pick files: ${friendlyError(e)}')));
       }
     }
   }

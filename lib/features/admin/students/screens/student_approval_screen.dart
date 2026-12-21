@@ -6,6 +6,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/student_model.dart';
 import '../../../auth/providers/auth_providers.dart';
 import '../providers/student_providers.dart';
+import '../../../../shared/widgets/offline_banner.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class StudentApprovalScreen extends ConsumerStatefulWidget {
   final String studentId;
@@ -58,6 +60,7 @@ class _StudentApprovalScreenState extends ConsumerState<StudentApprovalScreen> {
   }
 
   Future<void> _approveStudent() async {
+    if (!guardOnline(context, ref)) return;
     if (!_formKey.currentState!.validate() || _student == null) return;
 
     final currentUser = ref.read(currentUserProvider);
@@ -91,7 +94,7 @@ class _StudentApprovalScreenState extends ConsumerState<StudentApprovalScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to approve student: $e')),
+          SnackBar(content: Text('Failed to approve student: ${friendlyError(e)}')),
         );
       }
     } finally {
@@ -102,6 +105,7 @@ class _StudentApprovalScreenState extends ConsumerState<StudentApprovalScreen> {
   }
 
   Future<void> _rejectStudent() async {
+    if (!guardOnline(context, ref)) return;
     final reasonController = TextEditingController();
 
     final confirmed = await showDialog<bool>(
@@ -160,7 +164,7 @@ class _StudentApprovalScreenState extends ConsumerState<StudentApprovalScreen> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error rejecting student: $e')),
+            SnackBar(content: Text('Error rejecting student: ${friendlyError(e)}')),
           );
         }
       } finally {

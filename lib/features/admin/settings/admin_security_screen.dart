@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/offline_banner.dart';
 import '../../auth/providers/auth_providers.dart';
+import '../../../core/utils/friendly_error.dart';
 
 /// Admin account security: change the login password. The current password
 /// is asked for as proof before the new one is saved.
@@ -69,7 +70,7 @@ class _AdminSecurityScreenState extends ConsumerState<AdminSecurityScreen> {
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Could not save: $e');
+      if (mounted) setState(() => _error = 'Could not save: ${friendlyError(e)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

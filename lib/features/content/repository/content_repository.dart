@@ -102,7 +102,7 @@ class ContentRepository {
       load: () async {
         final data = await _client
             .from('homework')
-            .select('*, teacher_profiles(*), homework_attachments(*)')
+            .select('*, teacher_profiles:teacher_directory(full_name), homework_attachments(*)')
             .eq('teacher_id', teacherId)
             .order('created_at', ascending: false)
             .limit(AppConstants.pageSize);
@@ -128,7 +128,7 @@ class ContentRepository {
 
         final data = await _client
             .from('homework')
-            .select('*, teacher_profiles(*), homework_attachments(*)')
+            .select('*, teacher_profiles:teacher_directory(full_name), homework_attachments(*)')
             .eq('board', board)
             .eq('standard', standard)
             .eq('is_active', true)
@@ -186,7 +186,7 @@ class ContentRepository {
   ) async {
     final data = await _client
         .from('classwork')
-        .select('*, teacher_profiles(*), classwork_attachments(*)')
+        .select('*, teacher_profiles:teacher_directory(full_name), classwork_attachments(*)')
         .eq('teacher_id', teacherId)
         .order('created_at', ascending: false)
         .limit(AppConstants.pageSize);
@@ -208,7 +208,7 @@ class ContentRepository {
 
     final data = await _client
         .from('classwork')
-        .select('*, teacher_profiles(*), classwork_attachments(*)')
+        .select('*, teacher_profiles:teacher_directory(full_name), classwork_attachments(*)')
         .eq('board', board)
         .eq('standard', standard)
         .eq('is_active', true)

@@ -219,6 +219,13 @@ class StudentRepository {
     }).eq('id', studentId);
   }
 
+  Future<void> unbanStudent(String studentId) async {
+    await _client.from('student_profiles').update({
+      'status': 'active',
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', studentId);
+  }
+
   Future<void> updateStudentProfile(StudentModel student) async {
     await _client.from('student_profiles').update({
       'full_name': student.fullName,

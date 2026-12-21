@@ -9,6 +9,7 @@ import '../../../../core/utils/login_identifier.dart';
 import '../../../../shared/widgets/offline_banner.dart';
 import '../providers/student_providers.dart';
 import '../widgets/access_code_card.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 /// Admin adds a student. The app creates the student's login and a generated
 /// access code, which is shown afterwards so it can be shared with the parent.
@@ -142,7 +143,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
     } on PostgrestException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Could not add the student: $e');
+      if (mounted) setState(() => _error = 'Could not add the student: ${friendlyError(e)}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

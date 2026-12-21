@@ -6,6 +6,13 @@ class AnnouncementModel {
   final String targetType;
   final String? targetBoard;
   final String? targetStandard;
+
+  /// "ALL", or for a class notice the class it is for (e.g. "SSC 8TH").
+  String get targetLabelText {
+    final cls = [targetBoard, targetStandard].whereType<String>().join(' ');
+    if (targetType == 'specific_class' && cls.isNotEmpty) return cls.toUpperCase();
+    return targetType.replaceAll('_', ' ').toUpperCase();
+  }
   final String createdBy;
   final String createdAt;
 

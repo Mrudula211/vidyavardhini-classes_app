@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/offline_banner.dart';
 import '../../../auth/providers/auth_providers.dart';
 import '../../../announcements/providers/announcement_providers.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class AnnouncementCreateScreen extends ConsumerStatefulWidget {
   const AnnouncementCreateScreen({super.key});
@@ -65,7 +66,7 @@ class _AnnouncementCreateScreenState extends ConsumerState<AnnouncementCreateScr
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to publish announcement: $e')),
+          SnackBar(content: Text('Failed to publish announcement: ${friendlyError(e)}')),
         );
       }
     } finally {

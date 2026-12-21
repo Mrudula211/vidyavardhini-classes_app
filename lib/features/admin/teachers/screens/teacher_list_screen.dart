@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/teacher_model.dart';
 import '../providers/teacher_providers.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class TeacherListScreen extends ConsumerStatefulWidget {
   const TeacherListScreen({super.key});
@@ -41,7 +42,7 @@ class _TeacherListScreenState extends ConsumerState<TeacherListScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error refreshing teachers: $e')),
+          SnackBar(content: Text('Error refreshing teachers: ${friendlyError(e)}')),
         );
       }
     } finally {

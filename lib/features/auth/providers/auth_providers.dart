@@ -42,6 +42,19 @@ final currentUserRoleProvider = FutureProvider<String?>((ref) async {
   }
 });
 
+/// The signed-in student's or teacher's own name for the dashboard greeting.
+/// Never throws: offline or unknown simply means "no name" and the greeting
+/// falls back to the plain "Welcome".
+final currentUserNameProvider = FutureProvider.autoDispose<String?>((ref) async {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return null;
+  try {
+    return await ref.watch(authRepositoryProvider).fetchDisplayName(user.id);
+  } catch (_) {
+    return null;
+  }
+});
+
 final currentStudentStatusProvider = FutureProvider<String?>((ref) async {
   final user = ref.watch(currentUserProvider);
   if (user == null) return null;

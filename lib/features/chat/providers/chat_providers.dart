@@ -7,6 +7,11 @@ final chatRepositoryProvider = Provider<ChatRepository>((ref) {
   return ChatRepository();
 });
 
+final teacherDirectoryProvider =
+    FutureProvider.autoDispose<List<({String id, String name})>>((ref) {
+  return ref.watch(chatRepositoryProvider).fetchTeacherDirectory();
+});
+
 final userChatRoomsProvider = FutureProvider<List<ChatRoomModel>>((ref) async {
   final repo = ref.watch(chatRepositoryProvider);
   final user = ref.watch(currentUserProvider);

@@ -10,6 +10,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../auth/providers/auth_providers.dart';
 import '../../../attendance/providers/attendance_providers.dart';
 import '../../../content/providers/content_providers.dart';
+import '../../../../shared/widgets/offline_banner.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class ClassworkCreateScreen extends ConsumerStatefulWidget {
   const ClassworkCreateScreen({super.key});
@@ -41,6 +43,7 @@ class _ClassworkCreateScreenState extends ConsumerState<ClassworkCreateScreen> {
   }
 
   Future<void> _submitClasswork() async {
+    if (!guardOnline(context, ref)) return;
     if (!_formKey.currentState!.validate()) return;
     final currentUser = ref.read(currentUserProvider);
     if (currentUser == null) return;
@@ -76,7 +79,7 @@ class _ClassworkCreateScreenState extends ConsumerState<ClassworkCreateScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to publish classwork: $e')),
+          SnackBar(content: Text('Failed to publish classwork: ${friendlyError(e)}')),
         );
       }
     } finally {

@@ -49,7 +49,7 @@ class TimetableRepository {
   }) async {
     dynamic query = _client
         .from('timetable_slots')
-        .select('*, teacher_profiles(*)')
+        .select('*, teacher_profiles:teacher_directory(full_name)')
         .eq('board', board)
         .eq('standard', standard);
 
@@ -87,7 +87,7 @@ class TimetableRepository {
   }) async {
     dynamic query = _client
         .from('timetable_slots')
-        .select('*, teacher_profiles(*)')
+        .select('*, teacher_profiles:teacher_directory(full_name)')
         .eq('teacher_id', teacherId);
 
     if (dayOfWeek != null && dayOfWeek.isNotEmpty && dayOfWeek != 'All') {

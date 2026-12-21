@@ -421,7 +421,7 @@ class _AuditLogCard extends ConsumerWidget {
             if (createdAt != null) ...[
               const SizedBox(height: 2),
               Text(
-                dateFormat.format(createdAt),
+                dateFormat.format(createdAt.toLocal()),
                 style: AppTypography.poppins(
                     fontSize: 11, color: context.mutedTextColor,),
               ),

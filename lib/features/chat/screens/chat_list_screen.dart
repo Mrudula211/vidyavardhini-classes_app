@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/friendly_error.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../admin/teachers/providers/teacher_providers.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../providers/chat_providers.dart';
 import '../../../l10n/l10n_context.dart';
@@ -167,6 +167,10 @@ class ChatListScreen extends ConsumerWidget {
 
   void _showStartChatDialog(
       BuildContext context, WidgetRef ref, String studentId,) {
+    // The sheet's own context/ref are disposed once it closes, so the tap
+    // handler below must use the screen's (these two).
+    final screenContext = context;
+    final screenRef = ref;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -175,7 +179,7 @@ class ChatListScreen extends ConsumerWidget {
       builder: (ctx) {
         return Consumer(
           builder: (context, ref, child) {
-            final teachersAsync = ref.watch(teacherListProvider);
+            final teachersAsync = ref.watch(teacherDirectoryProvider);
 
             return Padding(
               padding: const EdgeInsets.all(16.0),
@@ -204,22 +208,29 @@ class ChatListScreen extends ConsumerWidget {
                             leading: CircleAvatar(
                               backgroundColor:
                                   AppColors.primary.withValues(alpha: 0.1),
-                              child: Text(teacher.fullName[0].toUpperCase()),
+                              child: Text(teacher.name[0].toUpperCase()),
                             ),
-                            title: Text(teacher.fullName),
-                            subtitle: Text(context.l10n
-                                .subjectsLabel(teacher.subjects.join(', ')),),
+                            title: Text(teacher.name),
                             onTap: () async {
                               Navigator.pop(ctx);
-                              final roomId = await ref
-                                  .read(chatRepositoryProvider)
-                                  .getOrCreateChatRoom(
-                                    studentId: studentId,
-                                    teacherId: teacher.id,
-                                  );
-                              ref.invalidate(userChatRoomsProvider);
-                              if (context.mounted) {
-                                await context.push('/chat/$roomId');
+                              final messenger = ScaffoldMessenger.of(screenContext);
+                              try {
+                                final roomId = await screenRef
+                                    .read(chatRepositoryProvider)
+                                    .getOrCreateChatRoom(
+                                      studentId: studentId,
+                                      teacherId: teacher.id,
+                                    );
+                                screenRef.invalidate(userChatRoomsProvider);
+                                if (screenContext.mounted) {
+                                  await screenContext.push('/chat/$roomId');
+                                }
+                              } catch (e) {
+                                messenger.showSnackBar(SnackBar(
+                                  content: Text(
+                                    'Could not start the chat: ${friendlyError(e)}',
+                                  ),
+                                ),);
                               }
                             },
                           );

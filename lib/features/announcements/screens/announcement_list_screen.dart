@@ -134,7 +134,7 @@ class AnnouncementListScreen extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'Target: ${item.targetType.replaceAll('_', ' ').toUpperCase()}',
+                            'Target: ${item.targetLabelText}',
                             style: const TextStyle(fontSize: 10, color: Colors.grey),
                           ),
                         ),

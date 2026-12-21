@@ -331,6 +331,18 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 - [x] Offline banner widget — global `OfflineBanner` in `MaterialApp.router` builder
 - [x] Graceful offline mode — cached reads on failure; `guardOnline()` blocks attendance submit, fee payment, announcements, homework create, and chat send
 
+#### Full 3-role emulator test (2026-12-21)
+
+- Seeded 4 teachers (TCH0012-15) and 11 students (STU0004-14) in the live DB; all 3 roles tested at once on 3 emulators.
+- Passed: admin add student/teacher, class assignment, attendance, homework, classwork, fees (generate, partial payment, reminder), announcements, timetable, two live chats, 22 RLS isolation checks.
+- Fixed: teacher picker cached (autoDispose), UTC timestamps now local, dashboard greetings show the name, absence reason readable, class notices name their class.
+
+#### Sweep fixes (2026-12-21)
+- [x] Migration 025 `teacher_directory`: students see teacher names and can start a doubt chat (name-only mirror; salary/email stay private)
+- [x] Chat start fixed: migration 026 (policy checks `teacher_directory`) and the picker no longer reuses the closed sheet's `ref` (that threw a StateError after the room was created). Verified live student <-> teacher chat on two emulators
+- [x] Admin can restore a banned student (Student detail > Restore access)
+- [x] Student timetable card argument order + `HH:mm` times
+
 #### Performance
 - [x] High-risk list queries bounded (page size 25 / month scope): `student_repository.fetchStudents()` paginated with Previous/Next UI; student attendance history scoped to selected month; homework/classwork list queries limited to `AppConstants.pageSize`; chat message stream windowed to last 100 messages client-side.
 - [x] Image caching via `cached_network_image` on student list avatars (extend to remaining avatar sites as they are touched)
@@ -466,6 +478,10 @@ Three read-only ECC reviewers (Flutter, database, security) audited the code. Fi
 - [x] **Found from owner screenshots (2026-11-22):** (a) publishing an announcement failed because the table had no `target_type` column and a different priority enum than the app: migration `019_announcement_targets.sql` (owner must run it); (b) Teacher Profile tab label was invisible on the maroon app bar: added a `tabBarTheme`; (c) the class avatar wrapped "CBSE" onto two lines: now scaled to fit.
 - [x] **Teacher login: 6-digit access code only (owner request 2026-11-24).** The code is the teacher's password; the second `TeacherLoginScreen`, the `/auth/teacher-login` route, the router gate, `verifyTeacherAccessCode` and the remembered-step storage are removed. Add Teacher has no password field; the teacher profile has **Reset login access code** (existing teachers need it once).
 - [x] **Fee paid for two months showed -₹2000 pending (owner screenshot 2026-11-26).** A payment was booked only on the opened month, and the app also added it to `paid_amount` after the trigger had (double count risk). Now `record_fee_payment` (migration 022) spreads it over unpaid months, oldest first; the sheet shows which months it covered; Revenue never shows a negative pending. Migration 022 repairs existing records.
+- [x] **Fees paid ahead / for missed months (owner 2026-11-26).** Migration 023: a payment fills unpaid months since joining (creating missing months) and then pays upcoming months in advance. Student/teacher dashboard icons were maroon on maroon (now parchment). Login says when a Teacher/Student ID was typed instead of the access code.
+- [x] **No phone notifications (owner 2026-11-26).** App side: foreground pushes are now shown in the status bar (flutter_local_notifications ^22, high-importance channel, Android 13 permission, core-library desugaring). Server side still needs `send-push` deployed (OWNER_TODO section 4).
+- [x] **Emulator smoothness / all Android versions (owner 2026-11-26).** Tested on an Android 14 emulator. Found and fixed: (1) startup awaited the notification permission prompt and the FCM token before the first frame (blank screen, 7.0 s cold start on a fresh install) - notifications now start after the first frame, token request times out after 15 s; fresh offline start 3.8 s; (2) Poppins and Mukta were downloaded at runtime by google_fonts (font swap/jank on first launch, missing offline) - all fonts now bundled in `assets/fonts/`, runtime fetching off; (3) ~2 MB of unused launcher/splash source images were bundled - only `images/logo.png` ships now.
+- [x] **Edge Functions deployed by owner (2026-11-26):** `send-push` and `backup-trigger` active, secrets set; manual backup succeeded. Backups still `pending` after 15 minutes are shown as failed ("Did not run"). Add Teacher shows the database's plain message for a duplicate mobile/email.
 - Database: migration 011/018 functions `verify_my_admin_credentials` and `change_my_admin_access_code` are no longer called by the app (harmless; can be dropped later). The admin's access-code hash column remains unused.
 
 ---
