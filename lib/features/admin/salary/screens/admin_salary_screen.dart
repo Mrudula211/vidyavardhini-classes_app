@@ -28,6 +28,8 @@ class _AdminSalaryScreenState extends ConsumerState<AdminSalaryScreen> {
 
   String _money(num v) => '₹${v.toStringAsFixed(v % 1 == 0 ? 0 : 2)}';
 
+  String _rate(num v) => '₹${v.toStringAsFixed(2)}';
+
   void _shiftMonth(int delta) {
     final m = ref.read(adminSalaryMonthProvider);
     ref.read(adminSalaryMonthProvider.notifier).state =
@@ -330,7 +332,13 @@ class _AdminSalaryScreenState extends ConsumerState<AdminSalaryScreen> {
                 style: const TextStyle(color: AppColors.lightOutline),
               )
             else ...[
-              Text('Present ${s.presentDays} of ${s.workingDays} working days'),
+              Text(
+                '${_money(s.monthlySalary)} ÷ ${s.workingDays} working days '
+                '= ${_rate(s.dailySalary)} per day',
+              ),
+              Text(
+                '${_rate(s.dailySalary)} × ${s.presentDays} days present',
+              ),
               Text(
                 'Earned: ${_money(s.earnedSalary)}',
                 style: const TextStyle(fontWeight: FontWeight.w600),

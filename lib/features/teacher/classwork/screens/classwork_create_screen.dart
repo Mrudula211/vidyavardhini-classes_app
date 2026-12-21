@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/assignment_picker.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../shared/widgets/attachment_picker_field.dart';
 import '../../../../core/services/storage_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/providers/auth_providers.dart';
-import '../../../attendance/providers/attendance_providers.dart';
 import '../../../content/providers/content_providers.dart';
 import '../../../../shared/widgets/offline_banner.dart';
 import '../../../../core/utils/friendly_error.dart';
@@ -90,9 +89,6 @@ class _ClassworkCreateScreenState extends ConsumerState<ClassworkCreateScreen> {
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider);
-    final assignedClassesAsync = currentUser != null
-        ? ref.watch(teacherAssignedClassesProvider(currentUser.id))
-        : const AsyncValue.data([]);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Create Classwork Notes')),
@@ -103,58 +99,15 @@ class _ClassworkCreateScreenState extends ConsumerState<ClassworkCreateScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              assignedClassesAsync.when(
-                data: (classes) {
-                  if (classes.isEmpty) {
-                    return const EmptyStateWidget(
-                      icon: Icons.class_outlined,
-                      message: 'No classes assigned to you.',
-                    );
-                  }
-                  return DropdownButtonFormField<String>(
-                    initialValue: '${_selectedBoard}_$_selectedStandard',
-                    decoration: const InputDecoration(
-                      labelText: 'Select Target Class *',
-                      prefixIcon: Icon(Icons.class_),
-                      border: OutlineInputBorder(),
-                    ),
-                    items: classes.map((c) {
-                      final val = '${c['board']}_${c['standard']}';
-                      return DropdownMenuItem(
-                        value: val,
-                        child: Text(
-                          '${c['board']} • Standard ${c['standard']}',
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        final parts = val.split('_');
-                        setState(() {
-                          _selectedBoard = parts[0];
-                          _selectedStandard = parts[1];
-                        });
-                      }
-                    },
-                  );
-                },
-                loading: () => const LinearProgressIndicator(),
-                error: (_, __) => const Text('Error loading assigned classes'),
-              ),
-              const SizedBox(height: 16),
-
-              TextFormField(
-                controller: _subjectController,
-                decoration: const InputDecoration(
-                  labelText: 'Subject *',
-                  hintText: 'e.g. Science, Mathematics, Geography',
-                  prefixIcon: Icon(Icons.book),
-                  border: OutlineInputBorder(),
+              if (currentUser != null)
+                AssignmentPicker(
+                  teacherId: currentUser.id,
+                  onChanged: (a) {
+                    _selectedBoard = a.board;
+                    _selectedStandard = a.standard;
+                    _subjectController.text = a.subject;
+                  },
                 ),
-                validator: (val) => (val == null || val.trim().isEmpty)
-                    ? 'Subject is required'
-                    : null,
-              ),
               const SizedBox(height: 16),
 
               TextFormField(

@@ -1167,3 +1167,7 @@ CREATE INDEX ON announcements (type, is_active, created_at DESC);
 CREATE INDEX ON audit_logs (performed_by, created_at DESC);
 CREATE INDEX ON notifications (user_id, is_read, created_at DESC);
 ```
+
+### Migration 027 (subject check + more audit)
+- `homework` / `classwork` policy "teacher own": WITH CHECK now also requires a `teacher_assignments` row with the same board, standard AND subject (case/space-insensitive).
+- New `private.audit_row` triggers: `student_attendance` (INSERT), `teacher_attendance` (INSERT/UPDATE), `announcements`, `timetable_slots`, `teacher_assignments`.
