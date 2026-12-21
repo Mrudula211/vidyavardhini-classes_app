@@ -114,7 +114,7 @@ class TeacherClassworkListScreen extends ConsumerWidget {
                 margin: const EdgeInsets.only(bottom: 12),
                 elevation: 2,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(12),),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
@@ -122,7 +122,7 @@ class TeacherClassworkListScreen extends ConsumerWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
+                            horizontal: 8, vertical: 4,),
                         decoration: BoxDecoration(
                           color: AppColors.primary.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
@@ -140,7 +140,7 @@ class TeacherClassworkListScreen extends ConsumerWidget {
                       Text(
                         cw.title,
                         style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
+                            fontSize: 16, fontWeight: FontWeight.bold,),
                       ),
                       if (cw.description != null &&
                           cw.description!.isNotEmpty) ...[
@@ -150,7 +150,7 @@ class TeacherClassworkListScreen extends ConsumerWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              color: Colors.grey.shade700, fontSize: 13),
+                              color: Colors.grey.shade700, fontSize: 13,),
                         ),
                       ],
                       AttachmentList(attachments: cw.attachments),

@@ -40,7 +40,7 @@ You need to do the following manually:
 
 ## 2. Do this next (about 15 minutes)
 
-0d. [ ] **Run migration 028** (`supabase/migrations/028_student_directory.sql`): Supabase > SQL Editor > New query > paste the whole file > Run (accept the popup). Without it a teacher who is not assigned to a student's class sees "Student" instead of the student's name in the doubt chat (the app still works). Tell me when done and I will re-test.
+0d. [x] (done and verified 2026-12-21: the teacher sees the student name; a teacher reads only students they chat with) **Run migration 028** (`supabase/migrations/028_student_directory.sql`): Supabase > SQL Editor > New query > paste the whole file > Run (accept the popup). Without it a teacher who is not assigned to a student's class sees "Student" instead of the student's name in the doubt chat (the app still works). Tell me when done and I will re-test.
 0c. [x] (done and verified 2026-12-21: unassigned subject blocked for homework and classwork, audit rows appear) **Run migration 027** (`supabase/migrations/027_subject_check_and_more_audit.sql`): Supabase > SQL Editor > New query > paste the whole file > Run (accept the 'potential issues' popup). It makes the database refuse homework/classwork for a subject the teacher is not assigned, and adds audit-log entries for attendance, timetable, announcements and class assignments. The app build already offers only assigned subjects, so it works before and after this step. After running, tell me and I will re-test.
 0b. [x] (done and verified 2026-12-21 on three emulators: student starts a chat, teacher replies, both see messages live) **Run migration 026** (`supabase/migrations/026_chat_room_create_fix.sql`) the same way: SQL Editor > New query > paste > Run. Without it a student's Ask a doubt > Choose a teacher closes with an error.
 0. [x] (done 2026-12-21; student timetable shows the teacher name, Ask a doubt lists teachers) **Run migration 025** (teacher names for students): open Supabase > SQL Editor > New query, paste the whole of `supabase/migrations/025_teacher_directory.sql`, click Run. It should say Success. Then install the next build and check a student can open Ask a doubt > Choose a teacher and sees the teacher's name on the timetable. **Install the app update only after this**, otherwise student homework, classwork, timetable and chat screens fail to load.
@@ -84,7 +84,7 @@ Use made-up names and numbers. Tell me what happens, with a screenshot of anythi
 - [x] 5 Hindi and Marathi on the login screen; the student dashboard follows Hindi. Passed.
 - [x] 6 Add a teacher (TCH0011) and log in; Reset login access code works, old code rejected. Passed.
 - [x] 7 Teacher published homework with a PDF and a photo; the student sees it and the photo opens. The PDF viewer opens but the test PDF is a blank page, so that part is not conclusive. "A student of a different class must not see it" was NOT tested (needs a second student in another class).
-- [ ] 8 Teacher GPS check-in NOT tested: on the emulator, "Use Current Device Location" never returned and the app froze ("isn't responding"); the emulator then restarted. Test this on the real phone. The existing geofence (19.3833, 72.8333, 100 m) was not changed.
+- [x] (superseded 2026-12-21: geofence saved at the institute and check-in is automatic and verified on the emulator) 8 Teacher GPS check-in was NOT tested: on the emulator, "Use Current Device Location" never returned and the app froze ("isn't responding"); the emulator then restarted. Test this on the real phone. The existing geofence (19.3833, 72.8333, 100 m) was not changed.
 - [ ] 9 Change admin password: NOT run (it would change the live admin password).
 - [x] 10 Offline: fixed and re-tested on the emulator. Every admin/teacher write now checks `guardOnline` first (new guards in backup, geofence, student approval/ban/new code, teacher salary/status/classes/code/delete, timetable slot, classwork), and error text goes through `friendlyError()` (`lib/core/utils/friendly_error.dart`), so no raw server address or table name is shown. With the network off, tapping "Update" on the teacher salary shows "You are offline. Reconnect to make changes." and nothing is sent.
 - [x] Student screens re-checked on the emulator: My attendance, Ask a doubt chat, Announcements, Notifications all load with friendly empty states (no attendance/chat/notifications for the new test student).
@@ -136,14 +136,14 @@ The code and database parts are ready. Until this is done: push notifications ar
 ## 5. Things to decide
 
 - [x] ~~Server-side second step for teachers~~ - no longer applies: teachers log in with the access code only (2026-11-24).
-- [ ] **Banned or deactivated people** keep database access until their login expires (the app signs them out, the server does not). Say if you want a server-side block.
+- [x] (fixed by migration 021, re-verified 2026-12-21: a banned student with an old login sees 0 rows) **Banned or deactivated people** keep database access until their login expires (the app signs them out, the server does not). Say if you want a server-side block.
 - [ ] **Fresh setup:** `004_seed_admin.sql` stops until its placeholder values are edited, and the `profile-photos` and `chat-files` storage buckets are not created by any migration. Only matters if you rebuild the database from scratch.
 
 - [ ] **Hindi and Marathi wording:** ask Mrs. Gharat or a staff member to read the student screens in both languages. Send me any wording that sounds unnatural (all text is in `lib/l10n/app_hi.arb` and `app_mr.arb`).
 - [ ] **Teachers adding students?** Today only the admin can (the database function is admin-only). Say the word if teachers should too.
 - [ ] **Forgot-password by email:** optional. To enable it, edit the Supabase "Magic Link" email template so it contains `{{ .Token }}` and add your own SMTP sender (the built-in sender is heavily rate-limited). Students do not need it: the admin regenerates a lost code.
 - [ ] **Access codes are stored readable** (admin-only) so you can show them again. Say if you would rather have them shown only once.
-- [ ] **Merge the work into `main`:** the branch `feat/automation-and-release-prep` is pushed; open the pull request when you are happy.
+- [x] (done: every push is merged into `main`) **Merge the work into `main`:** the branch `feat/automation-and-release-prep` is pushed; open the pull request when you are happy.
 - [ ] **Old commits:** about 16 older commits on `main` carry a "Co-Authored-By: Claude" line. Removing it means rewriting `main` and force-pushing; I will not do that without your explicit OK (and a backup branch first).
 
 ---
