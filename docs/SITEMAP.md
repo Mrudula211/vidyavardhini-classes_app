@@ -222,7 +222,7 @@ chooses a role: the account decides.
   │     Today's Timetable widget
   │     Announcements feed (general + staff)
   │
-  ├── /teacher/check-in          (own GPS attendance; auto-check on dashboard open)
+  ├── /teacher/check-in          (own attendance status; marked automatically on entering the geofence, no button)
   ├── /teacher/attendance
   │     Class selector (dropdown: Board + Standard)
   │     Date picker (default: today)
@@ -437,7 +437,7 @@ AdminDashboard
 
 | Route | Screen | Notes |
 |---|---|---|
-| `/teacher/check-in` | TeacherCheckInScreen | GPS check-in via `mark_teacher_present` |
+| `/teacher/check-in` | TeacherCheckInScreen | Status only; automatic GPS watcher calls `mark_teacher_present` |
 | `/admin/settings/academic-year` | PromotionScreen | CONFIRM -> password -> SMS OTP -> `promote_students` |
 | (pushed, not routed) | AttachmentViewerScreen | image/PDF viewer for homework & classwork attachments |
 | (dashboards) | Chat / Timetable / Announcements tiles, Logout | teacher + student; Backups + Academic Year tiles for admin |

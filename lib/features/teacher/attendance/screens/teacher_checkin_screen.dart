@@ -4,70 +4,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/services/geofence_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/attendance_model.dart';
-import '../../../../shared/widgets/offline_banner.dart';
 import '../../../attendance/providers/attendance_providers.dart';
 import '../../../auth/providers/auth_providers.dart';
 
 /// Teacher's own attendance: checks the phone's GPS position against the
 /// admin-configured geofence. The server decides whether it is in range.
-class TeacherCheckInScreen extends ConsumerStatefulWidget {
+class TeacherCheckInScreen extends ConsumerWidget {
   const TeacherCheckInScreen({super.key});
 
   @override
-  ConsumerState<TeacherCheckInScreen> createState() =>
-      _TeacherCheckInScreenState();
-}
-
-class _TeacherCheckInScreenState extends ConsumerState<TeacherCheckInScreen> {
-  bool _busy = false;
-  String? _error;
-  TeacherCheckInResult? _result;
-
-  @override
-  void initState() {
-    super.initState();
-    // Try once automatically on open (prompts for permission if needed).
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkIn(auto: true));
-  }
-
-  Future<void> _checkIn({bool auto = false}) async {
-    final user = ref.read(currentUserProvider);
-    if (user == null || _busy) return;
-    if (!auto && !guardOnline(context, ref)) return;
-
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final pos = await ref.read(geofenceServiceProvider).currentPosition();
-      if (pos == null) return;
-      final result = await ref
-          .read(attendanceRepositoryProvider)
-          .teacherCheckIn(lat: pos.latitude, lng: pos.longitude);
-      ref.invalidate(todayTeacherAttendanceProvider(user.id));
-      if (mounted) setState(() => _result = result);
-    } on LocationUnavailableException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _error = 'Check-in failed: ${_clean(e)}');
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  String _clean(Object e) =>
-      e.toString().replaceAll('PostgrestException(message: ', '').split(',').first;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     final today = user == null
         ? const AsyncValue<TeacherAttendanceModel?>.data(null)
         : ref.watch(todayTeacherAttendanceProvider(user.id));
     final present = today.valueOrNull?.status == 'present';
+    // Automatic watcher (started from the dashboard); we only display it.
+    final auto = ref.watch(teacherAutoCheckInProvider);
+    final result = auto.valueOrNull;
+    final error = auto.hasError
+        ? (auto.error is LocationUnavailableException
+            ? (auto.error as LocationUnavailableException).message
+            : 'Automatic check-in could not start.')
+        : null;
 
     return Scaffold(
       appBar: AppBar(title: const Text('My Attendance')),
@@ -95,40 +54,36 @@ class _TeacherCheckInScreenState extends ConsumerState<TeacherCheckInScreen> {
               ),
             ],
             const SizedBox(height: 16),
-            if (_result != null && !_result!.inRange)
+            if (!present && result != null && !result.inRange)
               _Note(
                 color: Colors.orange,
                 text:
-                    'You are ${_result!.distanceMeters.round()} m from the class '
-                    '(limit ${_result!.radiusMeters} m). Move closer and try again.',
+                    'You are ${result.distanceMeters.round()} m from the class '
+                    '(limit ${result.radiusMeters} m). Attendance will be marked '
+                    'automatically when you arrive.',
               ),
-            if (_result != null && _result!.inRange && !present)
+            if (!present && result != null && result.inRange)
               _Note(
                 color: Colors.orange,
                 text: 'You are in range, but today is already recorded as '
-                    '"${_result!.status}". Ask the admin to correct it.',
+                    '"${result.status}". Ask the admin to correct it.',
               ),
-            if (_error != null) _Note(color: AppColors.maroon, text: _error!),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                onPressed: _busy ? null : _checkIn,
-                icon: _busy
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.my_location),
-                label: Text(present ? 'Check again' : 'Check in with GPS'),
+            if (error != null) ...[
+              _Note(color: AppColors.maroon, text: error),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: () => ref.invalidate(teacherAutoCheckInProvider),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Try again'),
               ),
-            ),
-            const SizedBox(height: 12),
+            ],
+            const SizedBox(height: 16),
             Text(
-              'Attendance is marked automatically when you are inside the '
-              'class geofence and open the app.',
+              present
+                  ? 'Nothing more to do. Have a great day!'
+                  : 'No need to tap anything. Attendance is marked automatically '
+                      'as soon as you are inside the class radius while the app '
+                      'is running.',
               textAlign: TextAlign.center,
               style: Theme.of(context)
                   .textTheme

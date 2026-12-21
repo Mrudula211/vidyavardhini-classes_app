@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/geofence_service.dart';
 import '../../../shared/models/attendance_model.dart';
+import '../../auth/providers/auth_providers.dart';
 import '../repository/attendance_repository.dart';
 
 final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) {
@@ -71,19 +72,35 @@ final todayTeacherAttendanceProvider =
   return ref.watch(attendanceRepositoryProvider).fetchTodayTeacherAttendance(teacherId);
 });
 
-/// Silent once-per-session check-in attempt when a teacher opens the app.
-/// Never prompts for permission and never throws; the dedicated check-in
-/// screen handles prompts and errors.
-final teacherAutoCheckInProvider = FutureProvider<TeacherCheckInResult?>((ref) async {
-  try {
-    final pos = await ref
-        .read(geofenceServiceProvider)
-        .currentPosition(promptForPermission: false);
-    if (pos == null) return null;
-    return await ref
-        .read(attendanceRepositoryProvider)
-        .teacherCheckIn(lat: pos.latitude, lng: pos.longitude);
-  } catch (_) {
-    return null;
+/// Automatic geofence attendance. While the teacher dashboard is open this
+/// watches the GPS and asks the server (`mark_teacher_present`) at most every
+/// 30 s; as soon as a fix is inside the radius the teacher is marked present
+/// and watching stops. The server, not the phone, decides range. Emits each
+/// server answer so the My Attendance screen can show the distance.
+final teacherAutoCheckInProvider =
+    StreamProvider.autoDispose<TeacherCheckInResult>((ref) async* {
+  final user = ref.read(currentUserProvider);
+  if (user == null) return;
+  final repo = ref.read(attendanceRepositoryProvider);
+  final today = await repo.fetchTodayTeacherAttendance(user.id);
+  if (today?.status == 'present') return;
+
+  DateTime? lastAsk;
+  await for (final pos in ref.read(geofenceServiceProvider).watchPositions()) {
+    final now = DateTime.now();
+    if (lastAsk != null && now.difference(lastAsk) < const Duration(seconds: 30)) {
+      continue;
+    }
+    lastAsk = now;
+    try {
+      final r = await repo.teacherCheckIn(lat: pos.latitude, lng: pos.longitude);
+      yield r;
+      if (r.inRange) {
+        ref.invalidate(todayTeacherAttendanceProvider(user.id));
+        return;
+      }
+    } catch (_) {
+      // Offline or server hiccup: try again on the next position fix.
+    }
   }
 });
