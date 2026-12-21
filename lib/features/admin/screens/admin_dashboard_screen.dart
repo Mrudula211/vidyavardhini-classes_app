@@ -139,7 +139,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                   // Responsive Grid with Fixed Height & Max Width Cards
                   GridView.extent(
                     maxCrossAxisExtent: 320,
-                    mainAxisExtent: 130,
+                    mainAxisExtent: 130 * (MediaQuery.textScalerOf(context).scale(14) / 14),
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     crossAxisSpacing: 16,
@@ -340,7 +340,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                         fontWeight: FontWeight.bold,
                         color: AppColors.maroon,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),

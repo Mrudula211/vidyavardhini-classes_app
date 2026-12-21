@@ -33,18 +33,27 @@ class VidyavardhiniApp extends ConsumerWidget {
       ],
       routerConfig: router,
       builder: (context, child) {
+        // Respect the phone's font size, but cap it so cards and forms keep
+        // their layout (tested at 1.8x: dashboard tiles overflowed).
+        final capped = MediaQuery.of(context).copyWith(
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(minScaleFactor: 0.9, maxScaleFactor: 1.3),
+        );
         // Light theme: dark status-bar icons (maroon screens override this).
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-          ),
-          child: Column(
-            children: [
-              const OfflineBanner(),
-              Expanded(child: child ?? const SizedBox.shrink()),
-            ],
+        return MediaQuery(
+          data: capped,
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: const SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: Brightness.dark,
+              statusBarBrightness: Brightness.light,
+            ),
+            child: Column(
+              children: [
+                const OfflineBanner(),
+                Expanded(child: child ?? const SizedBox.shrink()),
+              ],
+            ),
           ),
         );
       },
