@@ -22,6 +22,12 @@ Documents to keep in sync:
 
 ---
 
+### Git Workflow Rule
+
+Work on `feat/automation-and-release-prep`. Push to GitHub regularly, and **every time you push, also merge into `main` and push `main`** (fast-forward local main to origin first, merge with `--no-ff`, run `flutter analyze` and `flutter test`, then return to the feature branch). Commits are authored as Mrudula211, with **no Claude/Co-Authored-By attribution**. Never commit `.env`.
+
+---
+
 ### User Task Instructions Rule (No Exceptions)
 
 **Whenever the user needs to do something manually — run a command, install a tool, set up an account, provide a file, or make a decision — give it as clear numbered steps. Never assume they know what to do next.**
@@ -190,6 +196,9 @@ lib/
 - `teacher_profiles` is admin/own-read only (salary, email, dob). Anything a student or teacher needs to show a teacher's name must come from `teacher_directory` (name-only mirror, migrations 025/026): embed it as `teacher_profiles:teacher_directory(full_name)`. Never loosen `teacher_profiles` RLS for this.
 - A banned student can be restored by the admin (Student detail > Restore access, sets status `active`).
 - Every admin/teacher write in the app calls `guardOnline(context, ref)` first, and errors shown to users go through `friendlyError(e)` (`lib/core/utils/friendly_error.dart`), never raw `$e`.
+- Timestamps from the database are UTC: always call `.toLocal()` before formatting them for display.
+- Providers that list data other users can change (e.g. `teacherDirectoryProvider`) must be `autoDispose` so new rows show without restarting the app.
+- Greetings use `currentUserNameProvider` (student_profiles, else teacher_directory); absence reasons display via `AbsenceReasonModel.label`.
 - After any new migration, add a numbered "run this SQL" step to `docs/OWNER_TODO.md` and tell the user before shipping an app build that depends on it.
 
 ---
@@ -233,6 +242,13 @@ flutter run --dart-define-from-file=.env
 #   emulator -avd vidya_teacher -no-snapshot-load -no-audio    # adds emulator-5556, etc.
 #   adb -s emulator-5556 install -r build/app/outputs/flutter-apk/app-release.apk
 #   Never log in as the admin on the real phone for tests; admin credentials live only in .env
+
+# Full 3-role test (admin + teacher + student at once)
+#   Emulator ports: 5554 = student, 5556 = teacher, 5558 = admin (admin login comes from .env only; never print the password)
+#   Seed/test accounts are created through the admin RPCs (create_teacher_profile, create_student_account), never by direct inserts
+#   Teacher class assignments: table teacher_assignments (board, standard, subject); the Add Class dialog's Subject is free text
+#   GPS check-in test: adb -s emulator-5556 emu geo fix <lon> <lat>  (the live geofence must be saved by the admin first; do not change it without the owner's OK)
+#   If an emulator shows "isn't responding" or "Pixel is starting", wait for it or relaunch the app; 3 emulators use most of the 15 GB RAM
 
 # Code generation (Riverpod + Freezed)
 dart run build_runner build --delete-conflicting-outputs
