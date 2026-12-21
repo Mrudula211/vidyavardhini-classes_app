@@ -17,6 +17,7 @@
   },
   "offlineBanner": "You are offline. Showing saved data where available. Changes are disabled until you reconnect.",
   "offlineSnack": "You are offline. Reconnect to make changes.",
+  "accessBlocked": "Your account is not active. Please contact the institute.",
   "welcomeTagline": "Nurturing Minds, Shaping Futures",
   "welcomeLogin": "Login",
   "welcomeRegister": "New student? Register here",

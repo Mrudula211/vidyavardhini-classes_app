@@ -44,6 +44,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'आप ऑफ़लाइन हैं। बदलाव करने के लिए इंटरनेट से जुड़ें।';
 
   @override
+  String get accessBlocked =>
+      'आपका खाता सक्रिय नहीं है। कृपया संस्था से संपर्क करें।';
+
+  @override
   String get welcomeTagline => 'मन का पोषण, भविष्य का निर्माण';
 
   @override

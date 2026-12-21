@@ -69,6 +69,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _loginWithPassword(LoginIdentifier id) async {
     final l10n = context.l10n;
     final repo = ref.read(authRepositoryProvider);
+    ref.read(accessBlockedProvider.notifier).state = false;
     try {
       final session = await repo.signInWithPassword(
         id,

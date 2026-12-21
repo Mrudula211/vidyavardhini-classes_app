@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
@@ -8,16 +9,18 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/language_switcher.dart';
+import '../providers/auth_providers.dart';
 
 /// First screen after the splash. One door for everyone: students, parents,
 /// teachers and the admin all start with "Login"; the account decides which
 /// dashboard they land on.
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final blocked = ref.watch(accessBlockedProvider);
 
     return Scaffold(
       body: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -80,6 +83,21 @@ class WelcomeScreen extends StatelessWidget {
                           ),
                         ),
                         const Spacer(flex: 3),
+                        if (blocked)
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              l10n.accessBlocked,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: AppColors.parchment),
+                            ),
+                          ),
                         _ActionSheet(l10n: l10n),
                       ],
                     ),

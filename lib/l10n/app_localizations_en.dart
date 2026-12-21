@@ -43,6 +43,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offlineSnack => 'You are offline. Reconnect to make changes.';
 
   @override
+  String get accessBlocked =>
+      'Your account is not active. Please contact the institute.';
+
+  @override
   String get welcomeTagline => 'Nurturing Minds, Shaping Futures';
 
   @override

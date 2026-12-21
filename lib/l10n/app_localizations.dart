@@ -160,6 +160,12 @@ abstract class AppLocalizations {
   /// **'You are offline. Reconnect to make changes.'**
   String get offlineSnack;
 
+  /// No description provided for @accessBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is not active. Please contact the institute.'**
+  String get accessBlocked;
+
   /// No description provided for @welcomeTagline.
   ///
   /// In en, this message translates to:
