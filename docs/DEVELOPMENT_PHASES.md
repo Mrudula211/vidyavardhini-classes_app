@@ -546,3 +546,4 @@ A phase is complete when:
 | Supabase Realtime disconnects | Medium | Low | Auto-reconnect built into SDK; show reconnecting banner |
 | Student data breach | Low | High | RLS + encrypted storage + no PII in logs |
 | Large file uploads failing | Medium | Low | Chunked upload + retry + size limits (20MB) |
+- Pre-launch style tester pass (2026-12-21): monkey stress on all three roles (800/600/600 random events) with no crash or ANR; manifest/permissions/signing reviewed; offline cold start shows the banner with saved data; dark mode ignored (app is always light); orientation intentionally locked to portrait. Found and fixed: dashboard tiles overflowed at 1.8x system font. App text scale is now capped at 1.3x (`lib/app.dart`) and the dashboard grids scale tile height with the font; admin tile titles may wrap to 2 lines.

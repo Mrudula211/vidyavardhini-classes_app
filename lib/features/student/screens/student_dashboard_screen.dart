@@ -92,6 +92,8 @@ class StudentDashboardScreen extends ConsumerWidget {
 
             GridView.count(
               crossAxisCount: 2,
+              // Taller tiles when the phone's font size is larger.
+              childAspectRatio: 1 / (1 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * 0.8),
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisSpacing: 12,
