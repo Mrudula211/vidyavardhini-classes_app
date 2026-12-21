@@ -169,7 +169,7 @@ class StudentAttendanceScreen extends ConsumerWidget {
                                 style: const TextStyle(fontWeight: FontWeight.bold),
                               ),
                               subtitle: item.absenceReason != null
-                                  ? Text(context.l10n.reasonLabel(item.absenceReason!.reason))
+                                  ? Text(context.l10n.reasonLabel(item.absenceReason!.label))
                                   : null,
                               trailing: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

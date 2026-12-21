@@ -62,7 +62,10 @@ class StudentDashboardScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        context.l10n.welcomeStudent,
+                        ref.watch(currentUserNameProvider).valueOrNull
+                                ?.split(' ')
+                                .first ??
+                            context.l10n.welcomeStudent,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 18,

@@ -192,7 +192,7 @@ class AdminAttendanceScreen extends ConsumerWidget {
                                       children: [
                                         Text('ID: ${r.studentIdCode ?? "N/A"}'),
                                         if (r.absenceReason != null)
-                                          Text('Reason: ${r.absenceReason!.reason}', style: const TextStyle(color: Colors.red, fontSize: 12)),
+                                          Text('Reason: ${r.absenceReason!.label}', style: const TextStyle(color: Colors.red, fontSize: 12)),
                                       ],
                                     ),
                                     trailing: Container(

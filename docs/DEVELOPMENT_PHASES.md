@@ -331,6 +331,12 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 - [x] Offline banner widget — global `OfflineBanner` in `MaterialApp.router` builder
 - [x] Graceful offline mode — cached reads on failure; `guardOnline()` blocks attendance submit, fee payment, announcements, homework create, and chat send
 
+#### Full 3-role emulator test (2026-12-21)
+
+- Seeded 4 teachers (TCH0012-15) and 11 students (STU0004-14) in the live DB; all 3 roles tested at once on 3 emulators.
+- Passed: admin add student/teacher, class assignment, attendance, homework, classwork, fees (generate, partial payment, reminder), announcements, timetable, two live chats, 22 RLS isolation checks.
+- Fixed: teacher picker cached (autoDispose), UTC timestamps now local, dashboard greetings show the name, absence reason readable, class notices name their class.
+
 #### Sweep fixes (2026-12-21)
 - [x] Migration 025 `teacher_directory`: students see teacher names and can start a doubt chat (name-only mirror; salary/email stay private)
 - [x] Chat start fixed: migration 026 (policy checks `teacher_directory`) and the picker no longer reuses the closed sheet's `ref` (that threw a StateError after the room was created). Verified live student <-> teacher chat on two emulators

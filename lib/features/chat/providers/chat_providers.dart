@@ -8,7 +8,7 @@ final chatRepositoryProvider = Provider<ChatRepository>((ref) {
 });
 
 final teacherDirectoryProvider =
-    FutureProvider<List<({String id, String name})>>((ref) {
+    FutureProvider.autoDispose<List<({String id, String name})>>((ref) {
   return ref.watch(chatRepositoryProvider).fetchTeacherDirectory();
 });
 

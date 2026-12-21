@@ -291,13 +291,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                               if (createdAt != null)
                                 Text(
                                   'Requested: '
-                                  '${DateFormat('d MMM yyyy, h:mm a').format(createdAt)}',
+                                  '${DateFormat('d MMM yyyy, h:mm a').format(createdAt.toLocal())}',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               if (completedAt != null)
                                 Text(
                                   'Completed: '
-                                  '${DateFormat('d MMM yyyy, h:mm a').format(completedAt)}',
+                                  '${DateFormat('d MMM yyyy, h:mm a').format(completedAt.toLocal())}',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               Text(

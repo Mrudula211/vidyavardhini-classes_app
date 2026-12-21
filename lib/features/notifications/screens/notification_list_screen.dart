@@ -130,7 +130,7 @@ class NotificationListScreen extends ConsumerWidget {
                             DateFormat(
                               'd MMM, h:mm a',
                               Localizations.localeOf(context).toString(),
-                            ).format(createdAt),
+                            ).format(createdAt.toLocal()),
                             style: AppTypography.poppins(
                               fontSize: 11,
                               color: context.mutedTextColor,

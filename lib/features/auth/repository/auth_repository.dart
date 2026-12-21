@@ -20,6 +20,9 @@ abstract class AuthRepository {
   Future<String?> fetchUserRole(String userId);
   Future<String?> fetchStudentStatus(String userId);
 
+  /// The signed-in student's or teacher's own full name (null if unknown).
+  Future<String?> fetchDisplayName(String userId);
+
   /// True when [password] is the signed-in person's current password.
   Future<bool> confirmCurrentPassword(String password);
 }

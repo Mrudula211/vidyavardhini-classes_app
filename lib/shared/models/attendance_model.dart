@@ -1,3 +1,5 @@
+import '../../core/constants/app_constants.dart';
+
 class StudentAttendanceModel {
   final String id;
   final String studentId;
@@ -65,6 +67,9 @@ class AbsenceReasonModel {
     required this.reason,
     this.description,
   });
+
+  /// Readable form of the stored code ("family_function" -> "Family Function").
+  String get label => AppConstants.absenceReasons[reason] ?? reason;
 
   factory AbsenceReasonModel.fromJson(Map<String, dynamic> json) {
     return AbsenceReasonModel(

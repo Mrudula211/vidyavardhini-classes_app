@@ -51,28 +51,28 @@ class TeacherDashboardScreen extends ConsumerWidget {
                 ),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  CircleAvatar(
+                  const CircleAvatar(
                     radius: 28,
                     backgroundColor: Colors.white,
                     child:
                         Icon(Icons.school, color: AppColors.primary, size: 32),
                   ),
-                  SizedBox(width: 16),
+                  const SizedBox(width: 16),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Welcome, Teacher',
-                        style: TextStyle(
+                        'Welcome, ${ref.watch(currentUserNameProvider).valueOrNull ?? 'Teacher'}',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      SizedBox(height: 4),
-                      Text(
+                      const SizedBox(height: 4),
+                      const Text(
                         'Vidyavardhini Classes',
                         style: TextStyle(color: Colors.white70, fontSize: 13),
                       ),
