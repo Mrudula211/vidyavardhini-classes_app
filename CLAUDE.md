@@ -223,6 +223,7 @@ lib/
 - Firebase `google-services.json` → `android/app/` (gitignored)
 - Use `flutter_dotenv` or build-time `--dart-define` for secrets.
 - Never hardcode secrets. Never commit `.env` files.
+- Never put the real admin email, passwords, access codes, Supabase URL/keys or the Firebase API key in code, tests, docs or commit messages; use placeholders such as `admin@example.com`. The repo is public. A local pre-commit hook (`.git/hooks/pre-commit`) blocks staged secret files and any value from `.env`.
 
 ---
 

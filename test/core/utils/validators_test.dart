@@ -67,7 +67,7 @@ void main() {
 
     test('returns null for valid email address', () {
       expect(
-        AppValidators.validateEmail('siddhigharat81@gmail.com'),
+        AppValidators.validateEmail('admin@example.com'),
         isNull,
       );
       expect(

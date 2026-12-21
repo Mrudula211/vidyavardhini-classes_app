@@ -14,7 +14,7 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 ### Tasks
 
 - [x] Create Flutter project (`flutter create`)
-- [x] Set up Supabase project — URL: https://rcocjtblpbbslrivqpmm.supabase.co
+- [x] Set up Supabase project — URL: (project URL kept in .env, not in the repo)
 - [x] Configure Firebase project — Package: com.vidyavardhini.classes
 - [x] Add all dependencies to `pubspec.yaml`
 - [x] Configure `go_router` with placeholder routes (`lib/core/router/app_router.dart`)
