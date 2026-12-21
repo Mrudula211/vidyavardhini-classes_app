@@ -6,7 +6,7 @@ SMS providers, DLT registration, test phone numbers and parent self-registration
 no longer apply and were removed: the app has **no SMS**, and **the admin creates
 every student**.)
 
-Updated 2026-10-22.
+Updated 2026-12-21.
 
 ---
 
@@ -14,11 +14,11 @@ Updated 2026-10-22.
 
 You need to do the following manually:
 
-1. **Run migrations 020, 021, 022 and 023 in that order** (`020_security_hardening_2.sql`, `021_security_hardening_3.sql`, `022_fee_payment_allocation.sql`, `023_fee_advance_and_backfill.sql` in `supabase/migrations/`) in the Supabase SQL Editor, after 019. Migration 021 enforces server-side blocks for banned/inactive users, fixes the fee sync trigger for UPDATE/DELETE, blocks notification self-insert spam, and scopes teacher reads on enrollments and absence reasons. Afterwards test once with a banned test student: they must see no data.
-2. **Restrict the Firebase API key:** Google Cloud Console -> APIs & Services -> Credentials -> open the Android key of your Firebase project -> Application restrictions: Android apps -> add package `com.vidyavardhini.classes` and your app's SHA-1 -> Save. (The key is in old git history, so restricting it matters while the repo is not private.)
-3. **Check the storage buckets:** Supabase -> Storage -> `profile-photos` and `chat-files` -> make sure each shows **Private**. If either is Public, edit it and turn Public off.
-4. **Tighten sign-in limits:** Supabase -> Authentication -> Rate Limits -> lower the sign-in attempts per hour; Authentication -> Attack Protection -> enable CAPTCHA if offered. Teachers log in with a 6-digit code, so this matters.
-5. **Before the Play Store:** create the release keystore and `android/key.properties` (see `android/key.properties.example`). Without it the release build is signed with the debug key.
+1. [x] (done, owner-confirmed 2026-12-11; banned-student test not separately confirmed) **Run migrations 020, 021, 022 and 023 in that order** (`020_security_hardening_2.sql`, `021_security_hardening_3.sql`, `022_fee_payment_allocation.sql`, `023_fee_advance_and_backfill.sql` in `supabase/migrations/`) in the Supabase SQL Editor, after 019. Migration 021 enforces server-side blocks for banned/inactive users, fixes the fee sync trigger for UPDATE/DELETE, blocks notification self-insert spam, and scopes teacher reads on enrollments and absence reasons. Afterwards test once with a banned test student: they must see no data.
+2. [x] (done, owner-confirmed 2026-12-11) **Restrict the Firebase API key:** Google Cloud Console -> APIs & Services -> Credentials -> open the Android key of your Firebase project -> Application restrictions: Android apps -> add package `com.vidyavardhini.classes` and your app's SHA-1 -> Save. (The key is in old git history, so restricting it matters while the repo is not private.)
+3. [x] (checked 2026-12-11: `profile-photos` and `chat-files` do not exist yet, nothing is public; create any future bucket as Private) **Check the storage buckets:** Supabase -> Storage -> `profile-photos` and `chat-files` -> make sure each shows **Private**. If either is Public, edit it and turn Public off.
+4. [x] (done 2026-12-11: sign-in limit set to 10 requests per 5 min per IP; CAPTCHA intentionally left off because the app has no CAPTCHA screen) **Tighten sign-in limits:** Supabase -> Authentication -> Rate Limits -> lower the sign-in attempts per hour; Authentication -> Attack Protection -> CAPTCHA is NOT needed. Teachers log in with a 6-digit code, so this matters.
+5. [x] (keystore created 2026-12-11 at `C:\Users\asusm\keys\vidyavardhini-upload.jks`, `android/key.properties` filled in, release SHA-1 added to the Firebase API key; keep a backup of the `.jks` and its password, losing it blocks Play Store updates) **Before the Play Store:** create the release keystore and `android/key.properties` (see `android/key.properties.example`). Without it the release build is signed with the debug key.
 
 ---
 
@@ -31,7 +31,7 @@ You need to do the following manually:
 - [x] Migrations up to 014 applied (RLS safety net, hardening, recursion fix, password logins).
 
 **Written and tested in code, but not yet confirmed against your live database**
-- [ ] Migrations **015, 016, 017** (admin Security screen, admin creates students + access codes, real login methods on the student card).
+- [x] Migrations **013 to 019** confirmed applied on the live database (SQL checks all returned `true`, owner-confirmed 2026-12-21): 013 is_admin, 014 reset, 015 security, 016 students + codes, 017 logins, 018 `private.teacher_access_codes`, 019 `announcements.target_type`.
 - [ ] Add Student screen, access-code card, "Generate a new code".
 - [ ] Attachments, teacher GPS check-in, promotion, fee reminders, audit logs.
 - [ ] Push notifications, monthly fee generation, fee reminders and nightly backups (need section 4).
@@ -40,7 +40,9 @@ You need to do the following manually:
 
 ## 2. Do this next (about 15 minutes)
 
-1. **Check which migrations are applied.** In the Supabase SQL Editor run this. Every column should say `true`:
+0. [ ] **Run migration 025** (teacher names for students): open Supabase > SQL Editor > New query, paste the whole of `supabase/migrations/025_teacher_directory.sql`, click Run. It should say Success. Then install the next build and check a student can open Ask a doubt > Choose a teacher and sees the teacher's name on the timetable. **Install the app update only after this**, otherwise student homework, classwork, timetable and chat screens fail to load.
+
+1. [x] (done 2026-12-21: all checks below returned `true` for 013-019; 020-023 were confirmed in section 7) **Check which migrations are applied.** In the Supabase SQL Editor run this. Every column should say `true`:
    ```sql
    select
      exists (select 1 from pg_proc where proname = 'is_admin')                       as m013_is_admin,
@@ -58,7 +60,7 @@ You need to do the following manually:
    ```sql
    select exists (select 1 from information_schema.columns where table_name = 'announcements' and column_name = 'target_type') as m019_applied;
    ```
-2. **Run any missing migration**, in numeric order, from `supabase/migrations/` (paste the whole file, click Run, accept the "potential issues" popup — it only replaces functions and old policies). Each file is safe to re-run.
+2. [x] (nothing missing, 2026-12-21) **Run any missing migration**, in numeric order, from `supabase/migrations/` (paste the whole file, click Run, accept the "potential issues" popup — it only replaces functions and old policies). Each file is safe to re-run.
 3. **Authentication -> Sign In / Providers:**
    - turn **OFF "Allow new users to sign up"** (nobody should be able to create an account on their own);
    - keep the **Email** and **Phone** providers enabled with **"Confirm email"** and **"Enable phone confirmations"** off. The Twilio placeholder values stay — nothing is ever sent.
@@ -70,6 +72,29 @@ You need to do the following manually:
 ## 3. Test on the phone, in this order
 
 Use made-up names and numbers. Tell me what happens, with a screenshot of anything wrong.
+
+**Emulator run 2026-12-21 (release build, Android emulator `vidya_test`, live Supabase):**
+- [x] 1 Admin login + session kept after full close and reopen. Passed.
+- [x] 2 Add a student (STU0003, access code shown). Passed.
+- [x] 3 Student login; Homework, Classwork, Fee status, Timetable show empty messages. Passed.
+- [x] 4 New access code works, old one rejected (checked against the Supabase login endpoint). Passed.
+- [x] 5 Hindi and Marathi on the login screen; the student dashboard follows Hindi. Passed.
+- [x] 6 Add a teacher (TCH0011) and log in; Reset login access code works, old code rejected. Passed.
+- [x] 7 Teacher published homework with a PDF and a photo; the student sees it and the photo opens. The PDF viewer opens but the test PDF is a blank page, so that part is not conclusive. "A student of a different class must not see it" was NOT tested (needs a second student in another class).
+- [ ] 8 Teacher GPS check-in NOT tested: on the emulator, "Use Current Device Location" never returned and the app froze ("isn't responding"); the emulator then restarted. Test this on the real phone. The existing geofence (19.3833, 72.8333, 100 m) was not changed.
+- [ ] 9 Change admin password: NOT run (it would change the live admin password).
+- [x] 10 Offline: fixed and re-tested on the emulator. Every admin/teacher write now checks `guardOnline` first (new guards in backup, geofence, student approval/ban/new code, teacher salary/status/classes/code/delete, timetable slot, classwork), and error text goes through `friendlyError()` (`lib/core/utils/friendly_error.dart`), so no raw server address or table name is shown. With the network off, tapping "Update" on the teacher salary shows "You are offline. Reconnect to make changes." and nothing is sent.
+- [x] Student screens re-checked on the emulator: My attendance, Ask a doubt chat, Announcements, Notifications all load with friendly empty states (no attendance/chat/notifications for the new test student).
+
+**Full sweep 2026-12-21 (emulator, release build):**
+- Passed: admin Fee Overview, Revenue Analytics, Attendance overview, Timetable (add slot), Announcements (class-targeted publish, student gets the bell notification), Audit Logs, Private Chat (empty), Academic Year form (not executed), Backups (manual backup went pending -> success, 44 KB; nightly backups succeeding), Security form (not executed), Student Desk (list, Banned filter, search, detail, ban); teacher Mark Attendance (banned student excluded; absence saved and shown to the student), Classwork publish (student sees it), Timetable, Salary (empty), Private Chat (empty).
+- Fixed in code (needs a new release build on the real phone): student timetable card showed times, teacher and room in the wrong places (l10n arguments are alphabetical); times now show `08:00` instead of `08:00:00`.
+- **Fixed in code, needs migration 025 (section 2, step 0) - students cannot see teacher names, and cannot start a doubt chat.** `teacher_profiles` is readable only by the teacher themself and the admin, so Ask a doubt -> "No teachers available", and student timetable/homework/classwork show no teacher. Needs a migration that exposes only id/name/subjects (not salary or phone). Not applied yet.
+- **Fixed in code - un-ban:** banned students now show a green "Restore access" icon on their detail screen. Before: no way to un-ban a student in the app (STU0002 and now STU0003 are stuck banned). A banned student who logs in is signed straight back out to the welcome screen with no message.
+- Minor: the Supabase login endpoint still issues a session to a banned student (the app signs them out, data access should be checked); announcement cards say only "SPECIFIC CLASS"; teacher/student greetings show no name; absence reason shows raw "sick"; Mark Attendance says "No active students" before a class is chosen; the teacher can publish classwork for a subject they are not assigned (Science vs Mathematics).
+- Not tested: GPS check-in (test on the real phone), change admin password, promotion, a second student in another class.
+
+Test records left in the live database: student STU0003 (`9000000001`), teacher TCH0011 (`9000000002`), one "Test homework" with 2 files, one class assignment (SSC 1st, Mathematics). Remove or deactivate them when you are done.
 
 1. **Admin:** Login -> email/mobile + password -> dashboard (no second page). Close the app completely and reopen it: you should land on the dashboard without logging in again. Do the same as student and teacher.
 2. **Add a student:** Student Desk -> add-person icon (top right) -> fill the form (a login mobile number you will remember, e.g. `9000000001`) -> ADD STUDENT. Copy the access code from the dialog.

@@ -7,6 +7,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/teacher_code.dart';
 import '../../../../shared/models/teacher_model.dart';
 import '../providers/teacher_providers.dart';
+import '../../../../shared/widgets/offline_banner.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class TeacherDetailScreen extends ConsumerStatefulWidget {
   final String teacherId;
@@ -44,6 +46,7 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
   }
 
   Future<void> _updateSalary() async {
+    if (!guardOnline(context, ref)) return;
     final newSalary = double.tryParse(_salaryController.text.trim());
     if (newSalary == null) return;
 
@@ -64,7 +67,7 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error updating salary: $e')),
+          SnackBar(content: Text('Error updating salary: ${friendlyError(e)}')),
         );
       }
     } finally {
@@ -73,6 +76,7 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
   }
 
   Future<void> _toggleStatus(bool currentStatus) async {
+    if (!guardOnline(context, ref)) return;
     try {
       await ref.read(teacherRepositoryProvider).toggleTeacherStatus(
             teacherId: widget.teacherId,
@@ -93,7 +97,7 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error updating status: $e')),
+          SnackBar(content: Text('Error updating status: ${friendlyError(e)}')),
         );
       }
     }
@@ -178,6 +182,7 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
   }
 
   Future<void> _saveAssignments() async {
+    if (!guardOnline(context, ref)) return;
     setState(() => _isSavingAssignments = true);
     try {
       await ref.read(teacherRepositoryProvider).saveTeacherAssignments(
@@ -196,7 +201,7 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving assignments: $e')),
+          SnackBar(content: Text('Error saving assignments: ${friendlyError(e)}')),
         );
       }
     } finally {
@@ -207,6 +212,7 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
   /// The admin gives the teacher a new 6-digit access code. The code is the
   /// teacher's login password, so this also replaces a forgotten password.
   Future<void> _resetAccessCode(TeacherModel teacher) async {
+    if (!guardOnline(context, ref)) return;
     final controller = TextEditingController(
       text: TeacherCode.generate(),
     );
@@ -280,12 +286,13 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not update the access code: $e')),
+        SnackBar(content: Text('Could not update the access code: ${friendlyError(e)}')),
       );
     }
   }
 
   Future<void> _deleteTeacher() async {
+    if (!guardOnline(context, ref)) return;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -327,7 +334,7 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to delete teacher: $e')),
+            SnackBar(content: Text('Failed to delete teacher: ${friendlyError(e)}')),
           );
         }
       }

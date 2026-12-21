@@ -7,6 +7,7 @@ import '../../../../shared/widgets/offline_banner.dart';
 import '../../../auth/providers/auth_providers.dart';
 import '../../../attendance/providers/attendance_providers.dart';
 import '../widgets/student_attendance_card.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class AttendanceMarkScreen extends ConsumerStatefulWidget {
   const AttendanceMarkScreen({super.key});
@@ -228,7 +229,7 @@ class _AttendanceMarkScreenState extends ConsumerState<AttendanceMarkScreen> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    'Failed to submit attendance: $e',
+                                    'Failed to submit attendance: ${friendlyError(e)}',
                                   ),
                                 ),
                               );

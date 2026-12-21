@@ -36,10 +36,13 @@ class TimetableSlotModel {
       subject: json['subject'] as String? ?? '',
       teacherId: json['teacher_id'] as String?,
       dayOfWeek: json['day_of_week'] as String? ?? 'Monday',
-      startTime: json['start_time'] as String? ?? '',
-      endTime: json['end_time'] as String? ?? '',
+      startTime: _hhmm(json['start_time'] as String? ?? ''),
+      endTime: _hhmm(json['end_time'] as String? ?? ''),
       roomNumber: json['room_number'] as String?,
       teacherName: tProfile != null ? tProfile['full_name'] as String? : null,
     );
   }
 }
+
+/// Postgres `time` arrives as `08:00:00`; keep just `08:00`.
+String _hhmm(String t) => t.length >= 5 ? t.substring(0, 5) : t;

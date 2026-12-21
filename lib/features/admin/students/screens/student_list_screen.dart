@@ -11,6 +11,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/models/student_model.dart';
 import '../providers/student_providers.dart';
 import '../../../../core/constants/routes.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class StudentListScreen extends ConsumerStatefulWidget {
   const StudentListScreen({super.key});
@@ -47,7 +48,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error refreshing students: $e')),
+          SnackBar(content: Text('Error refreshing students: ${friendlyError(e)}')),
         );
       }
     } finally {

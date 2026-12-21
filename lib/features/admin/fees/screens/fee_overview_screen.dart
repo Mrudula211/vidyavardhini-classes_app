@@ -9,6 +9,7 @@ import '../../../../shared/models/fee_model.dart';
 import '../../../../shared/widgets/offline_banner.dart';
 import '../../../fees/providers/fee_providers.dart';
 import '../widgets/add_payment_sheet.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class FeeOverviewScreen extends ConsumerStatefulWidget {
   const FeeOverviewScreen({super.key});
@@ -61,7 +62,7 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to generate fees: $e')),
+          SnackBar(content: Text('Failed to generate fees: ${friendlyError(e)}')),
         );
       }
     } finally {
@@ -464,7 +465,7 @@ class _FeeOverviewScreenState extends ConsumerState<FeeOverviewScreen> {
       messenger.showSnackBar(SnackBar(content: Text(message)));
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not send reminder: $e')),
+        SnackBar(content: Text('Could not send reminder: ${friendlyError(e)}')),
       );
     }
   }

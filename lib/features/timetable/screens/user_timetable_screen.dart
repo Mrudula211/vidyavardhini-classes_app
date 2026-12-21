@@ -132,16 +132,18 @@ class UserTimetableScreen extends ConsumerWidget {
                         ),
                         subtitle: Text(
                           (slot.roomNumber == null || slot.roomNumber!.isEmpty)
+                            // The generated l10n methods take their arguments in
+                            // alphabetical order: (end, [room,] start, teacher).
                             ? context.l10n.slotDetailsNoRoom(
-                                slot.startTime,
-                                slot.endTime,
+                                _hhmm(slot.endTime),
+                                _hhmm(slot.startTime),
                                 slot.teacherName ?? context.l10n.tbd,
                               )
                             : context.l10n.slotDetails(
-                                slot.startTime,
-                                slot.endTime,
-                                slot.teacherName ?? context.l10n.tbd,
+                                _hhmm(slot.endTime),
                                 slot.roomNumber!,
+                                _hhmm(slot.startTime),
+                                slot.teacherName ?? context.l10n.tbd,
                               ),
                           style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
                         ),
@@ -175,3 +177,6 @@ class UserTimetableScreen extends ConsumerWidget {
     );
   }
 }
+
+/// Postgres `time` values arrive as `08:00:00`; show `08:00`.
+String _hhmm(String t) => t.length >= 5 ? t.substring(0, 5) : t;

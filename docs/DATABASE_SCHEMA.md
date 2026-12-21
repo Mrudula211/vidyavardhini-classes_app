@@ -1104,6 +1104,11 @@ CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users
 - Trigger `student_profiles_keep_id` makes `student_id` immutable once set; `next_student_id()` / `next_teacher_id()` revoked from anon.
 - `public.is_admin()` also granted to `supabase_auth_admin`. Re-closes self-registration (drops `on_auth_user_created`, `users: insert own`, `student_profiles: own insert`, the 8-argument `create_teacher_profile`) — **run 018 last, and again after re-running any older migration.**
 
+### 9.19 Teacher directory (migration 025)
+
+- `teacher_directory(id PK -> teacher_profiles, teacher_id, full_name, is_active)`: name-only mirror of `teacher_profiles`, kept in sync by the `sync_teacher_directory` trigger (AFTER INSERT OR UPDATE, SECURITY DEFINER). RLS: any signed-in user may SELECT; no write policies. `teacher_profiles` itself stays admin/own-read only (salary, email, dob).
+- Second foreign key `<table>_teacher_directory_fk` on `homework`, `classwork`, `timetable_slots` and `chat_rooms` (`teacher_id` -> `teacher_directory.id`) so the app embeds `teacher_profiles:teacher_directory(full_name)`; students see teacher names and can pick a teacher to chat with.
+
 ### 9.18 Login repair (migration 024)
 
 - One-time repair of teacher/student `auth.users` rows made by older create functions: `instance_id`/`aud`/`role`, teacher login email taken from `teacher_profiles.email`, email/phone confirmed, `banned_until`/`deleted_at` cleared for active users, NULL token columns set to '', missing `auth.identities` rows added. Ends with a SELECT of every teacher's login state.

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../providers/teacher_providers.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class AddTeacherScreen extends ConsumerStatefulWidget {
   const AddTeacherScreen({super.key});
@@ -125,7 +126,7 @@ class _AddTeacherScreenState extends ConsumerState<AddTeacherScreen> {
               e is PostgrestException
                   ? '${e.message}. Use a different mobile number or email, '
                       'or leave the mobile empty and use only the email.'
-                  : 'Could not create the teacher: $e',
+                  : 'Could not create the teacher: ${friendlyError(e)}',
             ),
           ),
         );

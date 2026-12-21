@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../teachers/providers/teacher_providers.dart';
 import '../../../timetable/providers/timetable_providers.dart';
+import '../../../../shared/widgets/offline_banner.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class AddTimetableSlotSheet extends ConsumerStatefulWidget {
   final String board;
@@ -52,6 +54,7 @@ class _AddTimetableSlotSheetState extends ConsumerState<AddTimetableSlotSheet> {
   }
 
   Future<void> _saveSlot() async {
+    if (!guardOnline(context, ref)) return;
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isSubmitting = true);
@@ -82,7 +85,7 @@ class _AddTimetableSlotSheetState extends ConsumerState<AddTimetableSlotSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save slot: $e')),
+          SnackBar(content: Text('Failed to save slot: ${friendlyError(e)}')),
         );
       }
     } finally {

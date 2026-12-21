@@ -4,6 +4,7 @@ import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 
 import '../../../shared/models/content_model.dart';
 import '../providers/content_providers.dart';
+import '../../../core/utils/friendly_error.dart';
 
 /// Full-screen viewer for image and PDF attachments (private storage, viewed
 /// through a short-lived signed URL).
@@ -35,7 +36,7 @@ class AttachmentViewerScreen extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Could not load file.\n$e', textAlign: TextAlign.center),
+                Text('Could not load file.\n${friendlyError(e)}', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 TextButton(
                   onPressed: () =>

@@ -180,7 +180,8 @@ Flutter `gen-l10n`: `lib/l10n/app_{en,hi,mr}.arb` -> generated `AppLocalizations
 
 - `CacheService` (Hive box `app_cache`) stores JSON list payloads with TTL.
 - Read repositories for announcements, homework, student attendance (month), and student fees use `fetchWithCacheFallback` so a failed network call returns last-good cache when available.
-- `connectivityStatusProvider` / `isOnlineProvider` drive a global `OfflineBanner`; write screens call `guardOnline()` before mutating.
+- Teacher names for students: repositories embed `teacher_profiles:teacher_directory(full_name)` (name-only mirror table, migration 025) instead of `teacher_profiles`, which students cannot read. The chat teacher picker reads `teacherDirectoryProvider`.
+- `connectivityStatusProvider` / `isOnlineProvider` drive a global `OfflineBanner`; write screens call `guardOnline()` before mutating (every admin/teacher mutation does). User-facing error text goes through `friendlyError()` (`lib/core/utils/friendly_error.dart`), which turns network failures into a plain message and never shows raw exceptions.
 
 ---
 

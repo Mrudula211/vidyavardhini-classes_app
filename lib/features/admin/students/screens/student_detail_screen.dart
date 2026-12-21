@@ -5,6 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/student_model.dart';
 import '../providers/student_providers.dart';
 import '../widgets/access_code_card.dart';
+import '../../../../shared/widgets/offline_banner.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class StudentDetailScreen extends ConsumerStatefulWidget {
   final String studentId;
@@ -59,6 +61,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
   }
 
   Future<void> _regenerateCode() async {
+    if (!guardOnline(context, ref)) return;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -90,12 +93,13 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not create a new code: $e')),
+        SnackBar(content: Text('Could not create a new code: ${friendlyError(e)}')),
       );
     }
   }
 
   Future<void> _banStudent() async {
+    if (!guardOnline(context, ref)) return;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -131,9 +135,26 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
         );
       } catch (e) {
         messenger.showSnackBar(
-          SnackBar(content: Text('Could not update the student: $e')),
+          SnackBar(content: Text('Could not update the student: ${friendlyError(e)}')),
         );
       }
+    }
+  }
+
+  Future<void> _unbanStudent() async {
+    if (!guardOnline(context, ref)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(studentRepositoryProvider).unbanStudent(widget.studentId);
+      ref.invalidate(studentListProvider);
+      await _loadStudent();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Student restored to Active')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not update the student: ${friendlyError(e)}')),
+      );
     }
   }
 
@@ -164,6 +185,12 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
               icon: const Icon(Icons.block, color: Colors.red),
               tooltip: 'Ban Student',
               onPressed: _banStudent,
+            ),
+          if (student.status == 'banned')
+            IconButton(
+              icon: const Icon(Icons.lock_open, color: Colors.green),
+              tooltip: 'Restore access',
+              onPressed: _unbanStudent,
             ),
         ],
       ),

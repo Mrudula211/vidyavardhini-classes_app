@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/providers/auth_providers.dart';
 import '../providers/backup_providers.dart';
+import '../../../../shared/widgets/offline_banner.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 /// Human-readable byte size formatter, e.g. 12400000 -> "11.8 MB".
 String formatBytes(int? bytes) {
@@ -31,6 +33,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   bool _isTriggering = false;
 
   Future<void> _triggerManualBackup() async {
+    if (!guardOnline(context, ref)) return;
     final admin = ref.read(currentUserProvider);
     if (admin == null) return;
 
@@ -53,7 +56,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to log backup request: $e')),
+          SnackBar(content: Text('Failed to log backup request: ${friendlyError(e)}')),
         );
       }
     } finally {

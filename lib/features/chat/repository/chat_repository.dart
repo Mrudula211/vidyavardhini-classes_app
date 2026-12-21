@@ -18,7 +18,7 @@ class ChatRepository {
   }) async {
     dynamic query = _client
         .from('chat_rooms')
-        .select('*, student_profiles(*), teacher_profiles(*)');
+        .select('*, student_profiles(*), teacher_profiles:teacher_directory(full_name)');
 
     if (role == 'student') {
       query = query.eq('student_id', userId);
@@ -28,6 +28,18 @@ class ChatRepository {
 
     final data = await query.order('last_message_at', ascending: false);
     return (data as List).map((j) => ChatRoomModel.fromJson(j)).toList();
+  }
+
+  /// Active teachers (id + name only) a student can start a chat with.
+  Future<List<({String id, String name})>> fetchTeacherDirectory() async {
+    final data = await _client
+        .from('teacher_directory')
+        .select('id, full_name')
+        .eq('is_active', true)
+        .order('full_name');
+    return (data as List)
+        .map((j) => (id: j['id'] as String, name: j['full_name'] as String))
+        .toList();
   }
 
   Future<String> getOrCreateChatRoom({
@@ -98,7 +110,7 @@ class ChatRepository {
   Future<ChatRoomModel?> fetchChatRoomById(String roomId) async {
     final res = await _client
         .from('chat_rooms')
-        .select('*, student_profiles(*), teacher_profiles(*)')
+        .select('*, student_profiles(*), teacher_profiles:teacher_directory(full_name)')
         .eq('id', roomId)
         .maybeSingle();
 

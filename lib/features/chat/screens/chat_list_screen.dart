@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../admin/teachers/providers/teacher_providers.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../providers/chat_providers.dart';
 import '../../../l10n/l10n_context.dart';
@@ -175,7 +174,7 @@ class ChatListScreen extends ConsumerWidget {
       builder: (ctx) {
         return Consumer(
           builder: (context, ref, child) {
-            final teachersAsync = ref.watch(teacherListProvider);
+            final teachersAsync = ref.watch(teacherDirectoryProvider);
 
             return Padding(
               padding: const EdgeInsets.all(16.0),
@@ -204,11 +203,9 @@ class ChatListScreen extends ConsumerWidget {
                             leading: CircleAvatar(
                               backgroundColor:
                                   AppColors.primary.withValues(alpha: 0.1),
-                              child: Text(teacher.fullName[0].toUpperCase()),
+                              child: Text(teacher.name[0].toUpperCase()),
                             ),
-                            title: Text(teacher.fullName),
-                            subtitle: Text(context.l10n
-                                .subjectsLabel(teacher.subjects.join(', ')),),
+                            title: Text(teacher.name),
                             onTap: () async {
                               Navigator.pop(ctx);
                               final roomId = await ref

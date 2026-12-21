@@ -331,6 +331,11 @@ Phases 1–5 are the MVP needed for launch. Phases 6–10 add the full feature s
 - [x] Offline banner widget — global `OfflineBanner` in `MaterialApp.router` builder
 - [x] Graceful offline mode — cached reads on failure; `guardOnline()` blocks attendance submit, fee payment, announcements, homework create, and chat send
 
+#### Sweep fixes (2026-12-21)
+- [x] Migration 025 `teacher_directory`: students see teacher names and can start a doubt chat (name-only mirror; salary/email stay private)
+- [x] Admin can restore a banned student (Student detail > Restore access)
+- [x] Student timetable card argument order + `HH:mm` times
+
 #### Performance
 - [x] High-risk list queries bounded (page size 25 / month scope): `student_repository.fetchStudents()` paginated with Previous/Next UI; student attendance history scoped to selected month; homework/classwork list queries limited to `AppConstants.pageSize`; chat message stream windowed to last 100 messages client-side.
 - [x] Image caching via `cached_network_image` on student list avatars (extend to remaining avatar sites as they are touched)

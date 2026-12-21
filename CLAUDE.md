@@ -221,6 +221,9 @@ flutter pub get
 flutter gen-l10n
 flutter run --dart-define-from-file=.env
 
+# Run on the virtual phone (Android emulator "vidya_test") — no real phone needed
+.\run_emulator.ps1          # or double-click run_emulator.bat; -Cold for a full restart
+
 # Code generation (Riverpod + Freezed)
 dart run build_runner build --delete-conflicting-outputs
 

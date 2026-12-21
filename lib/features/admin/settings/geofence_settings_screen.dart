@@ -5,6 +5,8 @@ import 'package:geolocator/geolocator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../attendance/providers/attendance_providers.dart';
+import '../../../shared/widgets/offline_banner.dart';
+import '../../../core/utils/friendly_error.dart';
 
 class GeofenceSettingsScreen extends ConsumerStatefulWidget {
   const GeofenceSettingsScreen({super.key});
@@ -86,7 +88,7 @@ class _GeofenceSettingsScreenState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error getting location: $e')),
+          SnackBar(content: Text('Error getting location: ${friendlyError(e)}')),
         );
       }
     } finally {
@@ -95,6 +97,7 @@ class _GeofenceSettingsScreenState
   }
 
   Future<void> _saveGeofence() async {
+    if (!guardOnline(context, ref)) return;
     if (!_formKey.currentState!.validate()) return;
     final user = ref.read(currentUserProvider);
     if (user == null) return;
@@ -125,7 +128,7 @@ class _GeofenceSettingsScreenState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving geofence: $e')),
+          SnackBar(content: Text('Error saving geofence: ${friendlyError(e)}')),
         );
       }
     } finally {

@@ -9,6 +9,7 @@ import '../../../../shared/widgets/offline_banner.dart';
 import '../../../auth/providers/auth_providers.dart';
 import '../../../attendance/providers/attendance_providers.dart';
 import '../../../content/providers/content_providers.dart';
+import '../../../../core/utils/friendly_error.dart';
 
 class HomeworkCreateScreen extends ConsumerStatefulWidget {
   const HomeworkCreateScreen({super.key});
@@ -79,7 +80,7 @@ class _HomeworkCreateScreenState extends ConsumerState<HomeworkCreateScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to publish homework: $e')),
+          SnackBar(content: Text('Failed to publish homework: ${friendlyError(e)}')),
         );
       }
     } finally {
