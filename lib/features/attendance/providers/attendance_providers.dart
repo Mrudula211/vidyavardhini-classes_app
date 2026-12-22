@@ -15,7 +15,9 @@ final selectedAttendanceDateProvider = StateProvider<String>((ref) {
 final selectedAttendanceBoardProvider = StateProvider<String>((ref) => 'SSC');
 final selectedAttendanceStandardProvider = StateProvider<String>((ref) => '10th');
 
-final teacherAssignedClassesProvider = FutureProvider.family<List<Map<String, String>>, String>((ref, teacherId) async {
+// autoDispose: the admin can assign a class at any time, so re-opening Mark
+// Attendance must re-read the assignments instead of using a cached list.
+final teacherAssignedClassesProvider = FutureProvider.autoDispose.family<List<Map<String, String>>, String>((ref, teacherId) async {
   final repo = ref.watch(attendanceRepositoryProvider);
   return repo.fetchTeacherAssignedClasses(teacherId);
 });

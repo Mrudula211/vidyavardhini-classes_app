@@ -1174,3 +1174,8 @@ CREATE INDEX ON notifications (user_id, is_read, created_at DESC);
 
 ### Migration 028 (student_directory)
 - `student_directory(id PK -> student_profiles, student_id, full_name)`: name-only mirror kept in sync by the `sync_student_directory` trigger. RLS SELECT only for the student themself, the admin, or a teacher who shares a `chat_rooms` row with that student. `chat_rooms.student_id` gets a second FK (`chat_rooms_student_directory_fk`) so the app embeds `student_profiles:student_directory(full_name)`; the app falls back to the old embed if the migration is not applied.
+
+### Migration 029 (teacher corrects today's attendance)
+- New helpers `public.today_ist()` (today's date in India time) and `public.teacher_teaches_student(uuid)` (SECURITY DEFINER: the caller is assigned to the student's board + standard in the current year). Both revoked from `anon`.
+- `student_attendance` policy "teacher correct today" (UPDATE): USING and WITH CHECK require an active user, `date = today_ist()` and `teacher_teaches_student(student_id)`; WITH CHECK also `marked_by = auth.uid()`. Fixes the upsert on re-submit failing with "violates row-level security policy (USING expression)". Older days stay admin-only; the existing UPDATE audit trigger records corrections.
+- `absence_reasons` policy "teacher delete today" (DELETE) for today's rows of the teacher's classes, so a changed reason replaces the old one instead of being kept next to it.

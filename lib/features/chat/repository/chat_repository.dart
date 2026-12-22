@@ -105,6 +105,23 @@ class ChatRepository {
     }).eq('id', roomId);
   }
 
+  /// Calls [onInsert] whenever a message is added to one of this user's
+  /// rooms (Realtime applies RLS, so other rooms are never delivered).
+  RealtimeChannel subscribeToNewMessages(void Function() onInsert) {
+    return _client
+        .channel('chat-list-${DateTime.now().microsecondsSinceEpoch}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'chat_messages',
+          callback: (_) => onInsert(),
+        )
+        .subscribe();
+  }
+
+  Future<void> unsubscribe(RealtimeChannel channel) =>
+      _client.removeChannel(channel);
+
   Stream<List<ChatMessageModel>> streamMessages(String roomId) {
     return _client
         .from('chat_messages')

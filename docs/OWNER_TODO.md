@@ -40,6 +40,7 @@ You need to do the following manually:
 
 ## 2. Do this next (about 15 minutes)
 
+0e. [ ] **Run migration 029** (`supabase/migrations/029_teacher_correct_today_attendance.sql`): Supabase > SQL Editor > New query > paste the whole file > Run (accept the popup). It lets a teacher correct **today's** attendance for their own classes (re-submitting Mark Attendance currently fails with a permission error). Older days stay admin-only. Until it is run, the app now shows "You are not allowed to make this change. If it needs correcting, ask the admin." instead of the raw database error. Tell me when done and I will re-test.
 0d. [x] (done and verified 2026-12-21: the teacher sees the student name; a teacher reads only students they chat with) **Run migration 028** (`supabase/migrations/028_student_directory.sql`): Supabase > SQL Editor > New query > paste the whole file > Run (accept the popup). Without it a teacher who is not assigned to a student's class sees "Student" instead of the student's name in the doubt chat (the app still works). Tell me when done and I will re-test.
 0c. [x] (done and verified 2026-12-21: unassigned subject blocked for homework and classwork, audit rows appear) **Run migration 027** (`supabase/migrations/027_subject_check_and_more_audit.sql`): Supabase > SQL Editor > New query > paste the whole file > Run (accept the 'potential issues' popup). It makes the database refuse homework/classwork for a subject the teacher is not assigned, and adds audit-log entries for attendance, timetable, announcements and class assignments. The app build already offers only assigned subjects, so it works before and after this step. After running, tell me and I will re-test.
 0b. [x] (done and verified 2026-12-21 on three emulators: student starts a chat, teacher replies, both see messages live) **Run migration 026** (`supabase/migrations/026_chat_room_create_fix.sql`) the same way: SQL Editor > New query > paste > Run. Without it a student's Ask a doubt > Choose a teacher closes with an error.
@@ -150,11 +151,13 @@ The code and database parts are ready. Until this is done: push notifications ar
 
 ## 6. Release to the Play Store
 
+**Status (2026-12-22): paused** to build the website first (it supplies the privacy policy URL and the website link Google asks for). Signing key backed up, release bundle 1.0.0+1 built and verified, store text drafted, developer account sign-up stopped at the "About you" step. Full progress, the answers for each remaining screen and the resume steps are in `C:\Users\asusm\Documents\vidyavardhini-play-store\PLAY_STORE_PROGRESS.md` (kept outside the repo because it holds personal account details).
+
 1. Create the signing key (once; keep it safe — losing it means you cannot update the app):
    `keytool -genkey -v -keystore C:\Users\asusm\keys\vidyavardhini-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`
 2. Copy `android/key.properties.example` to `android/key.properties` and fill in the real path and passwords (gitignored).
 3. Build: `flutter build appbundle --release` -> `build/app/outputs/bundle/release/app-release.aab`.
-4. Create a Google Play Developer account (one-time US$25) at https://play.google.com/console, create the app, upload the `.aab` to **Testing -> Internal testing**, add tester emails.
+4. Create a Google Play Developer account (one-time US$25) at https://play.google.com/console, create the app, upload the `.aab` to **Testing -> Closed testing**, and add at least 12 testers (Gmail addresses) who stay opted in for 14 days in a row. New personal developer accounts must do this before production access is granted.
 5. Add your upload key's SHA-1 to Firebase (Project settings -> Your apps -> Add fingerprint): `keytool -list -v -keystore C:\Users\asusm\keys\vidyavardhini-upload.jks -alias upload`. Re-download `google-services.json` if Firebase gives a new one.
 6. Store assets: app name, short and full description, 2-8 phone screenshots, 512x512 icon, 1024x500 feature graphic, and a **privacy policy URL** (required: the app collects phone numbers, location and photos). Fill the Play **Data safety** form (phone, email, location, photos, files, FCM token).
 7. The app icon and splash come from `images/logo-icon.png` (about 580 px). For a crisper icon, supply a 1024x1024 PNG and ask me to regenerate.
