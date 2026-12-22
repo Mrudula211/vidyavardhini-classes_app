@@ -12,7 +12,15 @@ String friendlyError(Object error) {
   if (error is SocketException || error is TimeoutException) {
     return _offlineMessage;
   }
-  if (error is PostgrestException) return error.message;
+  if (error is PostgrestException) {
+    // 42501 = permission denied, which includes row-level security refusals.
+    // Their raw text names tables and policies, so never show it.
+    if (error.code == '42501' ||
+        error.message.contains('row-level security')) {
+      return _notAllowedMessage;
+    }
+    return error.message;
+  }
   if (error is AuthException) return error.message;
 
   final text = error.toString();
@@ -26,6 +34,10 @@ String friendlyError(Object error) {
   }
   return 'Something went wrong. Please try again.';
 }
+
+const _notAllowedMessage =
+    'You are not allowed to make this change. If it needs correcting, '
+    'ask the admin.';
 
 const _offlineMessage =
     'Could not reach the server. Check your internet and try again.';
