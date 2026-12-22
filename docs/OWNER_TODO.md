@@ -29,6 +29,7 @@ You need to do the following manually:
 - [x] Admin credentials replaced (the exposed ones are no longer valid).
 - [x] Student approval, student ID, student dashboard login, dark-mode text, Hindi/Marathi chips.
 - [x] Migrations up to 014 applied (RLS safety net, hardening, recursion fix, password logins).
+- [x] **Test data removed (2026-12-22).** Every test student, teacher and their data (attendance, homework, classwork, chats, fees, salaries, announcements, storage files, old backups) was deleted; only the admin, academic years and geofence remain. Accounts named in the audit log were retired (login blocked, mobile/email freed) because audit logs are permanent. The next student ID is STU0017. The one-time script is kept outside the repo, in Documents\vidyavardhini-reset.
 
 **Written and tested in code, but not yet confirmed against your live database**
 - [x] Migrations **013 to 019** confirmed applied on the live database (SQL checks all returned `true`, owner-confirmed 2026-12-21): 013 is_admin, 014 reset, 015 security, 016 students + codes, 017 logins, 018 `private.teacher_access_codes`, 019 `announcements.target_type`.
