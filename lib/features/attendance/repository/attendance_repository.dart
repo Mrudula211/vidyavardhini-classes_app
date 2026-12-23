@@ -60,6 +60,96 @@ class AttendanceRepository {
     return result;
   }
 
+  /// Every class (board + standard) with at least one active student, in
+  /// board then standard order. The admin can mark attendance for any class.
+  Future<List<Map<String, String>>> fetchClassesWithActiveStudents() async {
+    final data = await _client
+        .from('student_profiles')
+        .select('board, standard')
+        .eq('status', 'active');
+
+    final seen = <String>{};
+    final result = <Map<String, String>>[];
+    for (final row in data as List) {
+      final board = row['board'] as String?;
+      final standard = row['standard'] as String?;
+      if (board == null || standard == null) continue;
+      if (seen.add('${board}_$standard')) {
+        result.add({'board': board, 'standard': standard});
+      }
+    }
+    result.sort((a, b) {
+      final byBoard = AppConstants.boards
+          .indexOf(a['board']!)
+          .compareTo(AppConstants.boards.indexOf(b['board']!));
+      if (byBoard != 0) return byBoard;
+      return AppConstants.standards
+          .indexOf(a['standard']!)
+          .compareTo(AppConstants.standards.indexOf(b['standard']!));
+    });
+    return result;
+  }
+
+  /// All teachers with their attendance for [date] (null when not marked).
+  Future<List<AdminTeacherAttendanceRow>> fetchTeachersForAttendance(
+    String date,
+  ) async {
+    final teachers = await _client
+        .from('teacher_profiles')
+        .select('id, full_name, teacher_id')
+        .order('full_name');
+    final list = teachers as List;
+    if (list.isEmpty) return [];
+
+    final ids = list.map((t) => t['id'] as String).toList();
+    final existing = await _client
+        .from('teacher_attendance')
+        .select('teacher_id, status, check_in_time')
+        .filter('teacher_id', 'in', ids)
+        .eq('date', date);
+    final byTeacher = {
+      for (final r in existing as List) r['teacher_id'] as String: r,
+    };
+
+    return list.map((t) {
+      final row = byTeacher[t['id'] as String];
+      return AdminTeacherAttendanceRow(
+        teacherId: t['id'] as String,
+        name: t['full_name'] as String? ?? 'Teacher',
+        code: t['teacher_id'] as String?,
+        status: row?['status'] as String?,
+        checkInTime: row?['check_in_time'] as String?,
+      );
+    }).toList();
+  }
+
+  /// Admin marks or corrects teacher attendance for [date]. Saved as a manual
+  /// correction, so a later GPS check-in does not overwrite it; the audit
+  /// trigger on teacher_attendance records each row.
+  Future<void> adminMarkTeacherAttendance({
+    required String date,
+    required String adminId,
+    required Map<String, String> statusByTeacher,
+  }) async {
+    if (statusByTeacher.isEmpty) return;
+    final now = DateTime.now().toUtc().toIso8601String();
+    await _client.from('teacher_attendance').upsert(
+      [
+        for (final e in statusByTeacher.entries)
+          {
+            'teacher_id': e.key,
+            'date': date,
+            'status': e.value,
+            'is_manual_correction': true,
+            'corrected_by': adminId,
+            'correction_reason': 'Marked by admin',
+            'updated_at': now,
+          },
+      ],
+      onConflict: 'teacher_id,date',
+    );
+  }
+
   Future<List<Map<String, dynamic>>> fetchStudentsForAttendance({
     required String board,
     required String standard,
@@ -333,4 +423,25 @@ class AttendanceRepository {
         cos(lat1 * p) * cos(lat2 * p) * (1 - cos((lon2 - lon1) * p)) / 2;
     return 12742 * asin(sqrt(a)) * 1000; // Returns distance in meters
   }
+}
+
+/// One teacher on the admin's Teacher Attendance screen.
+class AdminTeacherAttendanceRow {
+  final String teacherId;
+  final String name;
+  final String? code;
+
+  /// present | absent | leave | holiday, or null when not marked yet.
+  final String? status;
+
+  /// Set when the teacher checked in by GPS (UTC ISO timestamp).
+  final String? checkInTime;
+
+  const AdminTeacherAttendanceRow({
+    required this.teacherId,
+    required this.name,
+    this.code,
+    this.status,
+    this.checkInTime,
+  });
 }

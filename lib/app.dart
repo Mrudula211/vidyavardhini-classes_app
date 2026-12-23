@@ -51,7 +51,18 @@ class VidyavardhiniApp extends ConsumerWidget {
             child: Column(
               children: [
                 const OfflineBanner(),
-                Expanded(child: child ?? const SizedBox.shrink()),
+                // Android 15+ draws apps under the system navigation bar
+                // (a tall taskbar on tablets). Keep every screen's bottom
+                // content, such as the chat box and Save buttons, above it.
+                Expanded(
+                  child: ColoredBox(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    child: SafeArea(
+                      top: false,
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

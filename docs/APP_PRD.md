@@ -51,6 +51,7 @@ The owner of the coaching class. Complete control over the system.
 - Restore backups
 - Configure geofence for teacher attendance
 - Manually correct teacher attendance
+- Mark attendance for any student class and for every teacher (Attendance > Mark students / Mark teachers)
 
 ### 3.2 Teacher (up to 10 accounts)
 
@@ -213,7 +214,7 @@ Teachers can view timetable, cannot edit.
 
 ### 7.1 Student Attendance
 
-- Teachers mark attendance daily per class
+- Teachers mark attendance daily per class; the admin can mark any class (same screen, listing every class with active students)
 - Per student: Present / Absent
 - If Absent: reason required (Sick / Family Function / Travel / Personal / Other)
 - Stored date-wise in DB
@@ -239,8 +240,8 @@ When a teacher's device enters the geofence:
 - Attendance auto-marked Present with check-in timestamp
 
 **Manual Correction:**
-- Admin can correct any teacher's attendance
-- Reason required
+- Admin can mark or correct any teacher's attendance for a chosen date (Present / Absent / Leave) on the Teacher Attendance screen
+- Saved as a manual correction (reason "Marked by admin"), so a later GPS check-in does not overwrite it
 - Every correction logged immutably in audit_logs
 
 ### 7.3 Attendance Heatmap (Admin View)

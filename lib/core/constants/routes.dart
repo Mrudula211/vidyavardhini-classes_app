@@ -23,6 +23,8 @@ class Routes {
   static const String adminRevenue = '/admin/revenue';
   static const String adminAnnouncementCreate = '/admin/announcements/create';
   static const String adminAttendance = '/admin/attendance';
+  static const String adminMarkStudentAttendance = '/admin/attendance/students';
+  static const String adminTeacherAttendance = '/admin/attendance/teachers';
   static const String adminGeofence = '/admin/settings/geofence';
   static const String adminAcademicYear = '/admin/settings/academic-year';
   static const String adminAuditLogs = '/admin/settings/audit-logs';
