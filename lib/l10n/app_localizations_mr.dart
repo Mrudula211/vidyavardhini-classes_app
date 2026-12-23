@@ -701,4 +701,72 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get noLoginHint =>
       'अजून लॉगिन नाही? संस्थेला विचारा. ते तुम्हाला मोबाईल नंबर किंवा ईमेल आणि ॲक्सेस कोड देतील.';
+
+  @override
+  String get hwDone => 'पूर्ण';
+
+  @override
+  String get hwLate => 'उशिरा';
+
+  @override
+  String hwSubmittedOn(String date) {
+    return '$date रोजी जमा केला';
+  }
+
+  @override
+  String get hwNotSubmitted => 'अजून जमा केला नाही';
+
+  @override
+  String get hwOverdue => 'मुदत संपली: जमा केला नाही';
+
+  @override
+  String get hwUpload => 'गृहपाठ अपलोड करा';
+
+  @override
+  String get hwUploadLate => 'आता अपलोड करा (उशिरा)';
+
+  @override
+  String get hwUndo => 'मागे घ्या';
+
+  @override
+  String get hwUndoConfirm =>
+      'तुमचे अपलोड काढायचे? देय तारखेपर्यंत तुम्ही पुन्हा अपलोड करू शकता.';
+
+  @override
+  String get hwSubmitTitle => 'गृहपाठ जमा करा';
+
+  @override
+  String get hwTakePhoto => 'फोटो काढा';
+
+  @override
+  String get hwChooseFiles => 'फाइल्स निवडा';
+
+  @override
+  String get hwNoteHint => 'शिक्षकांसाठी टीप (ऐच्छिक)';
+
+  @override
+  String get hwSubmit => 'जमा करा';
+
+  @override
+  String get hwCancel => 'रद्द करा';
+
+  @override
+  String get hwRemove => 'काढा';
+
+  @override
+  String get hwAddFileFirst => 'किमान एक फोटो किंवा फाइल जोडा.';
+
+  @override
+  String get hwSubmitted => 'गृहपाठ जमा झाला आणि पूर्ण म्हणून नोंदवला.';
+
+  @override
+  String get hwUndone => 'अपलोड काढले. तुम्ही पुन्हा अपलोड करू शकता.';
+
+  @override
+  String hwSubmitFailed(String error) {
+    return 'जमा करता आला नाही: $error';
+  }
+
+  @override
+  String get hwYourUpload => 'तुमचे अपलोड';
 }

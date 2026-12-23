@@ -19,6 +19,34 @@ final studentHomeworkListProvider =
   return repo.fetchStudentHomeworkList(studentId);
 });
 
+// ── Homework submissions ─────────────────────────────────────────
+// All autoDispose: other users change these (students upload, teachers look).
+
+/// The signed-in student's submissions, keyed by homework id.
+final mySubmissionsProvider = FutureProvider.autoDispose
+    .family<Map<String, HomeworkSubmissionModel>, String>((ref, studentId) {
+  return ref.watch(contentRepositoryProvider).fetchMySubmissions(studentId);
+});
+
+/// Teacher view: every student of the class with their submission (if any).
+final homeworkSubmissionStatusProvider = FutureProvider.autoDispose.family<
+    List<SubmissionStatusRow>,
+    ({String homeworkId, String board, String standard})>((ref, key) {
+  return ref.watch(contentRepositoryProvider).fetchSubmissionStatus(
+        homeworkId: key.homeworkId,
+        board: key.board,
+        standard: key.standard,
+      );
+});
+
+/// Teacher view: "submitted / class size" for each of the teacher's homework.
+final teacherSubmissionCountsProvider = FutureProvider.autoDispose
+    .family<Map<String, ({int submitted, int total})>, String>(
+        (ref, teacherId) async {
+  final homework = await ref.watch(teacherHomeworkListProvider(teacherId).future);
+  return ref.watch(contentRepositoryProvider).fetchSubmissionCounts(homework);
+});
+
 final teacherClassworkListProvider =
     FutureProvider.family<List<ClassworkModel>, String>((ref, teacherId) async {
   final repo = ref.watch(contentRepositoryProvider);

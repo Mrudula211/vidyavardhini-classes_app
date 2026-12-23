@@ -340,5 +340,40 @@
   "passwordSaveFailed": "Could not save the password. Please try again.",
   "contactEmailNote": "We will use this email only to contact you about your account.",
   "passwordOrCode": "Access code or password",
-  "noLoginHint": "Do not have a login yet? Ask the institute. They will give you a mobile number or email and an access code."
+  "noLoginHint": "Do not have a login yet? Ask the institute. They will give you a mobile number or email and an access code.",
+  "hwDone": "Done",
+  "hwLate": "Late",
+  "hwSubmittedOn": "Submitted {date}",
+  "@hwSubmittedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "hwNotSubmitted": "Not submitted yet",
+  "hwOverdue": "Overdue: not submitted",
+  "hwUpload": "Upload homework",
+  "hwUploadLate": "Upload now (late)",
+  "hwUndo": "Undo",
+  "hwUndoConfirm": "Remove your upload? You can upload again until the due date.",
+  "hwSubmitTitle": "Submit homework",
+  "hwTakePhoto": "Take photo",
+  "hwChooseFiles": "Choose files",
+  "hwNoteHint": "Note for teacher (optional)",
+  "hwSubmit": "Submit",
+  "hwCancel": "Cancel",
+  "hwRemove": "Remove",
+  "hwAddFileFirst": "Add at least one photo or file.",
+  "hwSubmitted": "Homework submitted and marked as done.",
+  "hwUndone": "Upload removed. You can upload again.",
+  "hwSubmitFailed": "Could not submit: {error}",
+  "@hwSubmitFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "hwYourUpload": "Your upload"
 }

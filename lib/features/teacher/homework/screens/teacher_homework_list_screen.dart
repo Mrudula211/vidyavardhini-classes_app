@@ -27,6 +27,8 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
     }
 
     final homeworkListAsync = ref.watch(teacherHomeworkListProvider(user.id));
+    // "submitted / class size" per homework; reloads with the list.
+    final counts = ref.watch(teacherSubmissionCountsProvider(user.id)).valueOrNull;
 
     return Scaffold(
       appBar: AppBar(
@@ -166,6 +168,14 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
                         ),
                       ],
                       AttachmentList(attachments: hw.attachments),
+                      const SizedBox(height: 8),
+                      _SubmissionStatusBar(
+                        count: counts?[hw.id],
+                        onTap: () => context.push(
+                          Routes.teacherHomeworkSubmissions,
+                          extra: hw,
+                        ),
+                      ),
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton.icon(
@@ -209,6 +219,62 @@ class TeacherHomeworkListScreen extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: const Text('Create Homework'),
         onPressed: () => context.push(Routes.teacherHomeworkCreate),
+      ),
+    );
+  }
+}
+
+/// "Submitted 12 / 20" with a progress bar; tap to see who has and hasn't.
+class _SubmissionStatusBar extends StatelessWidget {
+  const _SubmissionStatusBar({required this.count, required this.onTap});
+
+  final ({int submitted, int total})? count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = count;
+    final allDone = c != null && c.total > 0 && c.submitted >= c.total;
+    final color = allDone ? Colors.green : AppColors.primary;
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.fact_check_outlined, size: 20, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    c == null
+                        ? 'Submissions'
+                        : 'Submitted ${c.submitted} / ${c.total}',
+                    style: TextStyle(fontWeight: FontWeight.bold, color: color),
+                  ),
+                  if (c != null && c.total > 0) ...[
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: c.submitted / c.total,
+                      color: color,
+                      backgroundColor: color.withValues(alpha: 0.15),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text('View', style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+            Icon(Icons.chevron_right, color: color),
+          ],
+        ),
       ),
     );
   }

@@ -329,6 +329,8 @@ chat-files/              (private — accessible to room members only)
 
 Private buckets `homework-attachments` and `classwork-attachments` (20 MB limit). Object path `<teacher_uid>/<timestamp>_<filename>`; `*_attachments.file_url` stores that path (not a URL). Teachers may upload only into their own folder; reads are allowed when the caller can read the matching attachment row (teacher owner, admin, students of the class). The app views files through 1-hour signed URLs (`StorageService.signedUrl`).
 
+**Homework submissions (migration 030).** Private bucket `homework-submissions`, path `<student_uid>/<timestamp>_<filename>`. Flow: student picks photos (camera via `image_picker`) or files → `ContentRepository.submitHomework` uploads them, inserts `homework_submissions` (the database trigger sets `submitted_at` and `is_late`), then `homework_submission_files`; any failure removes the uploads and the half-written row. The row's existence is "done" — no teacher step. Teachers see per-homework "Submitted x / y" (`teacherSubmissionCountsProvider`, two queries for the whole list) on the homework list and the dashboard's "Homework submissions" panel, and a per-student Done / Not submitted / Late list (`homeworkSubmissionStatusProvider`). Reminders are pure-SQL cron jobs (section 12).
+
 ### 6.2 Upload Flow
 
 ```
@@ -466,6 +468,8 @@ Pure-SQL pg_cron jobs (UTC; IST = UTC+5:30):
 | `monthly-fee-generate` | `1 0 1 * *` | `generate_monthly_fees_for_month(month, year)` |
 | `monthly-fee-reminder` | `30 3 10 * *` (09:00 IST) | `queue_fee_reminders()` inserts notifications → push trigger |
 | `daily-backup` | `30 20 * * *` (02:00 IST) | inserts pending `backup_logs` row → backup trigger |
+| `homework-due-today` | `30 11 * * *` (17:00 IST) | `queue_homework_reminders('due_today')`: students who have not uploaded homework due today |
+| `homework-overdue` | `30 3 * * *` (09:00 IST) | `queue_homework_reminders('overdue')`: students who did not upload homework due yesterday |
 
 ---
 

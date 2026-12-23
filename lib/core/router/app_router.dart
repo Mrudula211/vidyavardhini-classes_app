@@ -41,6 +41,8 @@ import '../../features/teacher/screens/teacher_dashboard_screen.dart';
 import '../../features/teacher/attendance/screens/attendance_mark_screen.dart';
 import '../../features/teacher/homework/screens/homework_create_screen.dart';
 import '../../features/teacher/homework/screens/teacher_homework_list_screen.dart';
+import '../../features/teacher/homework/screens/homework_submissions_screen.dart';
+import '../../shared/models/content_model.dart';
 import '../../features/teacher/classwork/screens/classwork_create_screen.dart';
 import '../../features/teacher/classwork/screens/teacher_classwork_list_screen.dart';
 import '../../features/teacher/salary/screens/teacher_salary_screen.dart';
@@ -268,6 +270,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.teacherHomeworkCreate,
         builder: (context, state) => const HomeworkCreateScreen(),
+      ),
+      GoRoute(
+        path: Routes.teacherHomeworkSubmissions,
+        builder: (context, state) {
+          final hw = state.extra;
+          // Without the homework (e.g. app restored on this page) fall back
+          // to the homework list.
+          return hw is HomeworkModel
+              ? HomeworkSubmissionsScreen(homework: hw)
+              : const TeacherHomeworkListScreen();
+        },
       ),
       GoRoute(
         path: Routes.teacherClasswork,

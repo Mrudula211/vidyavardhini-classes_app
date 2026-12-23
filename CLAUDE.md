@@ -192,7 +192,7 @@ lib/
 - Auth is mobile number or email + password. **No SMS.** A student's password is a generated access code (`student_access_codes`, admin-read-only). A teacher's password is a 6-digit access code chosen by the admin (one step, no separate password); the admin logs in with the password only. Accounts are created only by admin RPCs (`create_student_account`, `create_teacher_profile`); "Allow new users to sign up" stays off.
 - A teacher's access code is their Supabase password (stored hashed by Supabase Auth only; the admin sets or resets it with `create_teacher_profile` / `admin_reset_user_password`). Student access codes are stored readable for the admin (`student_access_codes`, admin-read-only RLS).
 - Use Supabase Realtime for chat (`messages` table).
-- Storage buckets: `profile-photos`, `homework-attachments`, `classwork-attachments`, `chat-files`.
+- Storage buckets: `profile-photos`, `homework-attachments`, `classwork-attachments`, `chat-files`, `homework-submissions` (students' uploaded homework, `<student_uid>/...`, migration 030).
 - `teacher_profiles` is admin/own-read only (salary, email, dob). Anything a student or teacher needs to show a teacher's name must come from `teacher_directory` (name-only mirror, migrations 025/026): embed it as `teacher_profiles:teacher_directory(full_name)`. Never loosen `teacher_profiles` RLS for this.
 - A banned student can be restored by the admin (Student detail > Restore access, sets status `active`).
 - Every admin/teacher write in the app calls `guardOnline(context, ref)` first, and errors shown to users go through `friendlyError(e)` (`lib/core/utils/friendly_error.dart`), never raw `$e`.
