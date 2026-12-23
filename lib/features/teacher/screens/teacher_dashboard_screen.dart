@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../attendance/providers/attendance_providers.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../../shared/widgets/notification_bell_button.dart';
+import '../homework/widgets/homework_status_section.dart';
 
 class TeacherDashboardScreen extends ConsumerWidget {
   const TeacherDashboardScreen({super.key});
@@ -164,6 +165,9 @@ class TeacherDashboardScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 24),
+            // Who has uploaded the latest homework (automatic on upload).
+            const HomeworkStatusSection(),
           ],
         ),
       ),

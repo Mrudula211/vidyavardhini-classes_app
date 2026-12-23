@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../auth/providers/auth_providers.dart';
 import '../../../content/providers/content_providers.dart';
+import '../widgets/homework_submit_section.dart';
 import '../../../../l10n/l10n_context.dart';
 
 class StudentHomeworkListScreen extends ConsumerWidget {
@@ -23,6 +24,9 @@ class StudentHomeworkListScreen extends ConsumerWidget {
     }
 
     final homeworkListAsync = ref.watch(studentHomeworkListProvider(user.id));
+    // Submissions load separately; until they arrive cards show no status
+    // (so a done homework never flashes "Not submitted").
+    final submissions = ref.watch(mySubmissionsProvider(user.id)).valueOrNull;
 
     return Scaffold(
       appBar: AppBar(
@@ -31,7 +35,10 @@ class StudentHomeworkListScreen extends ConsumerWidget {
           IconButton(
             tooltip: context.l10n.refresh,
             icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(studentHomeworkListProvider(user.id)),
+            onPressed: () {
+              ref.invalidate(studentHomeworkListProvider(user.id));
+              ref.invalidate(mySubmissionsProvider(user.id));
+            },
           ),
         ],
       ),
@@ -96,7 +103,10 @@ class StudentHomeworkListScreen extends ConsumerWidget {
           }
 
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(studentHomeworkListProvider(user.id)),
+            onRefresh: () async {
+              ref.invalidate(studentHomeworkListProvider(user.id));
+              ref.invalidate(mySubmissionsProvider(user.id));
+            },
             child: ListView.builder(
             padding: const EdgeInsets.all(16.0),
             itemCount: homeworkList.length,
@@ -173,6 +183,12 @@ class StudentHomeworkListScreen extends ConsumerWidget {
                         ),
                       ],
                       AttachmentList(attachments: hw.attachments),
+                      if (submissions != null)
+                        HomeworkSubmitSection(
+                        homework: hw,
+                        studentId: user.id,
+                        submission: submissions[hw.id],
+                      ),
                     ],
                   ),
                 ),

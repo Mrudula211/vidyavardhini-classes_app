@@ -704,4 +704,72 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noLoginHint =>
       'Do not have a login yet? Ask the institute. They will give you a mobile number or email and an access code.';
+
+  @override
+  String get hwDone => 'Done';
+
+  @override
+  String get hwLate => 'Late';
+
+  @override
+  String hwSubmittedOn(String date) {
+    return 'Submitted $date';
+  }
+
+  @override
+  String get hwNotSubmitted => 'Not submitted yet';
+
+  @override
+  String get hwOverdue => 'Overdue: not submitted';
+
+  @override
+  String get hwUpload => 'Upload homework';
+
+  @override
+  String get hwUploadLate => 'Upload now (late)';
+
+  @override
+  String get hwUndo => 'Undo';
+
+  @override
+  String get hwUndoConfirm =>
+      'Remove your upload? You can upload again until the due date.';
+
+  @override
+  String get hwSubmitTitle => 'Submit homework';
+
+  @override
+  String get hwTakePhoto => 'Take photo';
+
+  @override
+  String get hwChooseFiles => 'Choose files';
+
+  @override
+  String get hwNoteHint => 'Note for teacher (optional)';
+
+  @override
+  String get hwSubmit => 'Submit';
+
+  @override
+  String get hwCancel => 'Cancel';
+
+  @override
+  String get hwRemove => 'Remove';
+
+  @override
+  String get hwAddFileFirst => 'Add at least one photo or file.';
+
+  @override
+  String get hwSubmitted => 'Homework submitted and marked as done.';
+
+  @override
+  String get hwUndone => 'Upload removed. You can upload again.';
+
+  @override
+  String hwSubmitFailed(String error) {
+    return 'Could not submit: $error';
+  }
+
+  @override
+  String get hwYourUpload => 'Your upload';
 }

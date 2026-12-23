@@ -528,7 +528,7 @@ Log record: Timestamp · Performed By · Action · Entity Type · Entity ID · O
 
 ## 21. Out of Scope (v1)
 
-- Student homework submission (view-only)
+- ~~Student homework submission~~ — added 2026-12-23 (migration 030): students upload photos/PDFs; an upload marks the homework done automatically (Late after the due date); teachers see who has and has not submitted; daily reminders go to students who have not uploaded (17:00 IST on the due date, 09:00 IST the day after). No teacher grading step.
 - Online fee payment gateway
 - Video classes / live streaming
 - Parent separate login (parents use student account)

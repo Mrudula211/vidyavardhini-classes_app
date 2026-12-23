@@ -113,6 +113,9 @@ class AttachmentModel {
   static const homeworkBucket = 'homework-attachments';
   static const classworkBucket = 'classwork-attachments';
 
+  /// Students' uploaded homework (migration 030).
+  static const submissionBucket = 'homework-submissions';
+
   final String id;
   final String bucket;
   final String fileUrl;
@@ -141,4 +144,67 @@ class AttachmentModel {
       fileSize: json['file_size'] as int?,
     );
   }
+}
+
+/// A student's uploaded homework. Its existence means "homework done";
+/// [isLate] is set by the database when uploaded after the due date.
+class HomeworkSubmissionModel {
+  final String id;
+  final String homeworkId;
+  final String studentId;
+  final String? note;
+
+  /// UTC ISO timestamp from the database; call `.toLocal()` to display.
+  final String submittedAt;
+  final bool isLate;
+  final List<AttachmentModel> files;
+
+  const HomeworkSubmissionModel({
+    required this.id,
+    required this.homeworkId,
+    required this.studentId,
+    this.note,
+    required this.submittedAt,
+    required this.isLate,
+    this.files = const [],
+  });
+
+  factory HomeworkSubmissionModel.fromJson(Map<String, dynamic> json) {
+    final files = json['homework_submission_files'] as List?;
+    return HomeworkSubmissionModel(
+      id: json['id'] as String,
+      homeworkId: json['homework_id'] as String? ?? '',
+      studentId: json['student_id'] as String? ?? '',
+      note: json['note'] as String?,
+      submittedAt: json['submitted_at'] as String? ?? '',
+      isLate: json['is_late'] as bool? ?? false,
+      files: files != null
+          ? files
+              .map((f) => AttachmentModel.fromJson(
+                    Map<String, dynamic>.from(f as Map),
+                    bucket: AttachmentModel.submissionBucket,
+                  ),)
+              .toList()
+          : const [],
+    );
+  }
+}
+
+/// One student of the class on the teacher's submissions screen.
+class SubmissionStatusRow {
+  final String studentId;
+  final String name;
+  final String? code;
+
+  /// Null when the student has not uploaded.
+  final HomeworkSubmissionModel? submission;
+
+  const SubmissionStatusRow({
+    required this.studentId,
+    required this.name,
+    this.code,
+    this.submission,
+  });
+
+  bool get isDone => submission != null;
 }

@@ -149,6 +149,164 @@ class ContentRepository {
     );
   }
 
+  // ── Homework submissions (migration 030) ─────────────────────────
+
+  static const _submissionSelect = '*, homework_submission_files(*)';
+
+  /// The student's own submissions, keyed by homework id.
+  Future<Map<String, HomeworkSubmissionModel>> fetchMySubmissions(
+    String studentId,
+  ) async {
+    final data = await _client
+        .from('homework_submissions')
+        .select(_submissionSelect)
+        .eq('student_id', studentId);
+    return {
+      for (final row in data as List)
+        row['homework_id'] as String: HomeworkSubmissionModel.fromJson(
+          Map<String, dynamic>.from(row as Map),
+        ),
+    };
+  }
+
+  /// Uploads the files and records the submission, which marks the homework
+  /// done. The database sets the time and the late flag. On any failure the
+  /// uploaded files and the half-written row are removed again.
+  Future<void> submitHomework({
+    required String homeworkId,
+    required String studentId,
+    String? note,
+    required List<PickedAttachment> files,
+  }) async {
+    if (files.isEmpty) throw ArgumentError('No files to submit');
+    const bucket = AttachmentModel.submissionBucket;
+    final uploaded = await _storage.uploadAll(
+      bucket: bucket,
+      ownerId: studentId,
+      files: files,
+    );
+    String? submissionId;
+    try {
+      final inserted = await _client
+          .from('homework_submissions')
+          .insert({
+            'homework_id': homeworkId,
+            'student_id': studentId,
+            if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+          })
+          .select('id')
+          .single();
+      submissionId = inserted['id'] as String;
+      await _client.from('homework_submission_files').insert([
+        for (final u in uploaded)
+          {
+            'submission_id': submissionId,
+            'file_url': u.path,
+            'file_type': u.fileType,
+            'file_name': u.name,
+            'file_size': u.size,
+          },
+      ]);
+    } catch (_) {
+      if (submissionId != null) {
+        try {
+          await _client.from('homework_submissions').delete().eq('id', submissionId);
+        } catch (_) {
+          // Best effort; the row has no files and the student can retry.
+        }
+      }
+      await _storage.removeAll(bucket, uploaded.map((u) => u.path).toList());
+      rethrow;
+    }
+  }
+
+  /// Takes back a submission so the student can upload again. Allowed by the
+  /// database only until the due date.
+  Future<void> undoSubmission(HomeworkSubmissionModel submission) async {
+    await _client.from('homework_submissions').delete().eq('id', submission.id);
+    await _storage.removeAll(
+      AttachmentModel.submissionBucket,
+      submission.files.map((f) => f.fileUrl).toList(),
+    );
+  }
+
+  /// Every active student of the homework's class, with their submission if
+  /// they uploaded. Done students first, then by name.
+  Future<List<SubmissionStatusRow>> fetchSubmissionStatus({
+    required String homeworkId,
+    required String board,
+    required String standard,
+  }) async {
+    final students = await _client
+        .from('student_profiles')
+        .select('id, full_name, student_id')
+        .eq('board', board)
+        .eq('standard', standard)
+        .eq('status', 'active')
+        .order('full_name');
+    final subs = await _client
+        .from('homework_submissions')
+        .select(_submissionSelect)
+        .eq('homework_id', homeworkId);
+    final byStudent = {
+      for (final s in subs as List)
+        s['student_id'] as String: HomeworkSubmissionModel.fromJson(
+          Map<String, dynamic>.from(s as Map),
+        ),
+    };
+    final rows = [
+      for (final st in students as List)
+        SubmissionStatusRow(
+          studentId: st['id'] as String,
+          name: st['full_name'] as String? ?? 'Student',
+          code: st['student_id'] as String?,
+          submission: byStudent[st['id'] as String],
+        ),
+    ];
+    rows.sort((a, b) {
+      if (a.isDone != b.isDone) return a.isDone ? -1 : 1;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return rows;
+  }
+
+  /// For the teacher's homework cards: submitted count and class size per
+  /// homework id, in two queries.
+  Future<Map<String, ({int submitted, int total})>> fetchSubmissionCounts(
+    List<HomeworkModel> homework,
+  ) async {
+    if (homework.isEmpty) return {};
+    final subs = await _client
+        .from('homework_submissions')
+        .select('homework_id')
+        .filter('homework_id', 'in', homework.map((h) => h.id).toList());
+    final submitted = <String, int>{};
+    for (final s in subs as List) {
+      final id = s['homework_id'] as String;
+      submitted[id] = (submitted[id] ?? 0) + 1;
+    }
+
+    final classes = homework.map((h) => h.board).toSet().toList();
+    final students = await _client
+        .from('student_profiles')
+        .select('board, standard')
+        .eq('status', 'active')
+        .filter('board', 'in', classes);
+    final classSize = <String, int>{};
+    for (final st in students as List) {
+      final key = '${st['board']}_${st['standard']}';
+      classSize[key] = (classSize[key] ?? 0) + 1;
+    }
+
+    return {
+      for (final h in homework)
+        h.id: (
+          submitted: submitted[h.id] ?? 0,
+          total: classSize['${h.board}_${h.standard}'] ?? 0,
+        ),
+    };
+  }
+
   // ── Classwork Operations ─────────────────────────────────────────
   Future<void> createClasswork({
     required String teacherId,

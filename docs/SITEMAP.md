@@ -239,6 +239,13 @@ chooses a role: the account decides.
   │     ├── /teacher/homework/list
   │     │     Filter: All | Recent | By Class
   │     │     Per card: Subject · Class · Due Date · Attachment icons
+  │     │     "Submitted x / y" bar → /teacher/homework/submissions
+  │     │
+  │     ├── /teacher/homework/submissions   (extra: the homework)
+  │     │     Done / Not submitted / Late counts
+  │     │     Every student of the class: ✓ uploaded (time, Late tag,
+  │     │     note + files on expand) or ✗ Not submitted
+  │     │     (also opened from the dashboard's "Homework submissions" panel)
   │     │
   │     └── /teacher/homework/create
   │           Form:
@@ -315,6 +322,9 @@ chooses a role: the account decides.
   │     ├── /student/homework/list
   │     │     Filter: All | Due Soon | By Subject
   │     │     Per card: Subject · Due Date · Teacher · Attachment count
+  │     │     Status: Done ✓ (+ Late) · Not submitted yet · Overdue
+  │     │     "Upload homework" → dialog: Take photo | Choose files | note
+  │     │     → Submit (marks done at once); Undo until the due date
   │     │
   │     └── /student/homework/:id
   │           Full homework detail:

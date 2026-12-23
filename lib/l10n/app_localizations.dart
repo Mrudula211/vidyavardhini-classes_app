@@ -1365,6 +1365,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Do not have a login yet? Ask the institute. They will give you a mobile number or email and an access code.'**
   String get noLoginHint;
+
+  /// No description provided for @hwDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get hwDone;
+
+  /// No description provided for @hwLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get hwLate;
+
+  /// No description provided for @hwSubmittedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted {date}'**
+  String hwSubmittedOn(String date);
+
+  /// No description provided for @hwNotSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not submitted yet'**
+  String get hwNotSubmitted;
+
+  /// No description provided for @hwOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue: not submitted'**
+  String get hwOverdue;
+
+  /// No description provided for @hwUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload homework'**
+  String get hwUpload;
+
+  /// No description provided for @hwUploadLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload now (late)'**
+  String get hwUploadLate;
+
+  /// No description provided for @hwUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get hwUndo;
+
+  /// No description provided for @hwUndoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove your upload? You can upload again until the due date.'**
+  String get hwUndoConfirm;
+
+  /// No description provided for @hwSubmitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit homework'**
+  String get hwSubmitTitle;
+
+  /// No description provided for @hwTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get hwTakePhoto;
+
+  /// No description provided for @hwChooseFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose files'**
+  String get hwChooseFiles;
+
+  /// No description provided for @hwNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for teacher (optional)'**
+  String get hwNoteHint;
+
+  /// No description provided for @hwSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get hwSubmit;
+
+  /// No description provided for @hwCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get hwCancel;
+
+  /// No description provided for @hwRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get hwRemove;
+
+  /// No description provided for @hwAddFileFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one photo or file.'**
+  String get hwAddFileFirst;
+
+  /// No description provided for @hwSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework submitted and marked as done.'**
+  String get hwSubmitted;
+
+  /// No description provided for @hwUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload removed. You can upload again.'**
+  String get hwUndone;
+
+  /// No description provided for @hwSubmitFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not submit: {error}'**
+  String hwSubmitFailed(String error);
+
+  /// No description provided for @hwYourUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Your upload'**
+  String get hwYourUpload;
 }
 
 class _AppLocalizationsDelegate
