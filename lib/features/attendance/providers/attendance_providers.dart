@@ -22,6 +22,18 @@ final teacherAssignedClassesProvider = FutureProvider.autoDispose.family<List<Ma
   return repo.fetchTeacherAssignedClasses(teacherId);
 });
 
+// Admin: every class with active students (students change at any time).
+final adminAttendanceClassesProvider =
+    FutureProvider.autoDispose<List<Map<String, String>>>((ref) {
+  return ref.watch(attendanceRepositoryProvider).fetchClassesWithActiveStudents();
+});
+
+// Admin: all teachers with their attendance for the given date.
+final teachersForAttendanceProvider = FutureProvider.autoDispose
+    .family<List<AdminTeacherAttendanceRow>, String>((ref, date) {
+  return ref.watch(attendanceRepositoryProvider).fetchTeachersForAttendance(date);
+});
+
 final teacherAssignmentListProvider = FutureProvider.autoDispose
     .family<List<({String board, String standard, String subject})>, String>(
         (ref, teacherId) {

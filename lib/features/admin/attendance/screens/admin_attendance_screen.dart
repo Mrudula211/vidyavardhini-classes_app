@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../attendance/providers/attendance_providers.dart';
@@ -28,6 +30,37 @@ class AdminAttendanceScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
+          // Mark attendance (admin can mark every class and every teacher)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.how_to_reg),
+                    label: const Text('Mark students'),
+                    onPressed: () async {
+                      await context.push(Routes.adminMarkStudentAttendance);
+                      ref.invalidate(adminAttendanceOverviewProvider);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.badge_outlined),
+                    label: const Text('Mark teachers'),
+                    onPressed: () =>
+                        context.push(Routes.adminTeacherAttendance),
+                  ),
+                ),
+              ],
+            ),
+          ),
           // Filter Section
           Padding(
             padding: const EdgeInsets.all(16.0),

@@ -21,6 +21,7 @@ import '../../features/admin/teachers/screens/teacher_list_screen.dart';
 import '../../features/admin/teachers/screens/add_teacher_screen.dart';
 import '../../features/admin/teachers/screens/teacher_detail_screen.dart';
 import '../../features/admin/attendance/screens/admin_attendance_screen.dart';
+import '../../features/admin/attendance/screens/admin_teacher_attendance_screen.dart';
 import '../../features/admin/fees/screens/fee_overview_screen.dart';
 import '../../features/admin/revenue/screens/revenue_screen.dart';
 import '../../features/admin/settings/geofence_settings_screen.dart';
@@ -188,6 +189,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.adminAttendance,
         builder: (context, state) => const AdminAttendanceScreen(),
+      ),
+      GoRoute(
+        path: Routes.adminMarkStudentAttendance,
+        builder: (context, state) => const AttendanceMarkScreen(asAdmin: true),
+      ),
+      GoRoute(
+        path: Routes.adminTeacherAttendance,
+        builder: (context, state) => const AdminTeacherAttendanceScreen(),
       ),
       GoRoute(
         path: Routes.adminGeofence,

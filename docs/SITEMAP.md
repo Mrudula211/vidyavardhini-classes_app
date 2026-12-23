@@ -169,10 +169,14 @@ chooses a role: the account decides.
   │     │     Month picker → colour-coded calendar
   │     │     Tap date → list of who was present/absent
   │     │
-  │     └── /admin/attendance/teacher
-  │           Teacher-specific view
-  │           Correction button per date
-  │           Correction form: new status + reason
+  │     ├── /admin/attendance/students
+  │     │     Mark Student Attendance (same screen teachers use;
+  │     │     class picker lists every class with active students)
+  │     │
+  │     └── /admin/attendance/teachers
+  │           Teacher Attendance: date picker, every teacher with
+  │           Present / Absent / Leave + saved status (GPS check-in time)
+  │           Save writes a manual correction (audited)
   │
   └── /admin/settings
         ├── /admin/settings/geofence

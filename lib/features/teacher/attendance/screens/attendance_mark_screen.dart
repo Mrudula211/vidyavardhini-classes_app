@@ -12,7 +12,11 @@ import '../widgets/student_attendance_card.dart';
 import '../../../../core/utils/friendly_error.dart';
 
 class AttendanceMarkScreen extends ConsumerStatefulWidget {
-  const AttendanceMarkScreen({super.key});
+  const AttendanceMarkScreen({super.key, this.asAdmin = false});
+
+  /// The admin may mark any class that has active students; a teacher only
+  /// the classes assigned to them.
+  final bool asAdmin;
 
   @override
   ConsumerState<AttendanceMarkScreen> createState() =>
@@ -31,12 +35,19 @@ class _AttendanceMarkScreenState extends ConsumerState<AttendanceMarkScreen> {
     final selectedStandard = ref.watch(selectedAttendanceStandardProvider);
     final studentsAsync = ref.watch(studentsForAttendanceProvider);
 
-    final assignedClassesAsync = currentUser != null
-        ? ref.watch(teacherAssignedClassesProvider(currentUser.id))
-        : const AsyncValue.data([]);
+    final AsyncValue<List<Map<String, String>>> assignedClassesAsync =
+        widget.asAdmin
+            ? ref.watch(adminAttendanceClassesProvider)
+            : currentUser != null
+                ? ref.watch(teacherAssignedClassesProvider(currentUser.id))
+                : const AsyncValue.data([]);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mark Attendance')),
+      appBar: AppBar(
+        title: Text(
+          widget.asAdmin ? 'Mark Student Attendance' : 'Mark Attendance',
+        ),
+      ),
       body: Column(
         children: [
           // Class & Date Header
@@ -49,9 +60,11 @@ class _AttendanceMarkScreenState extends ConsumerState<AttendanceMarkScreen> {
                 assignedClassesAsync.when(
                   data: (classes) {
                     if (classes.isEmpty) {
-                      return const EmptyStateWidget(
+                      return EmptyStateWidget(
                         icon: Icons.class_outlined,
-                        message: 'No classes assigned to you.',
+                        message: widget.asAdmin
+                            ? 'No active students yet. Add students first.'
+                            : 'No classes assigned to you.',
                       );
                     }
                     // Start on a class the teacher really has.
