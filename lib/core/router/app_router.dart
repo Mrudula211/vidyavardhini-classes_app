@@ -229,6 +229,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const AdminTimetableScreen(),
       ),
       GoRoute(
+        path: Routes.teacherTimetableEdit,
+        builder: (context, state) =>
+            const AdminTimetableScreen(asTeacher: true),
+      ),
+      GoRoute(
         path: Routes.announcementList,
         builder: (context, state) => const AnnouncementListScreen(),
       ),

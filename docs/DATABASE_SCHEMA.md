@@ -257,10 +257,12 @@ CREATE TABLE teacher_assignments (
   academic_year_id UUID NOT NULL REFERENCES academic_years(id),
   board            board_type NOT NULL,
   standard         standard_type NOT NULL,
-  subject          VARCHAR(50) NOT NULL,
+  subject          VARCHAR(50),          -- unused since migration 031 (NULL)
   created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (teacher_id, academic_year_id, board, standard, subject)
+  CONSTRAINT teacher_assignments_class_unique
+    UNIQUE (teacher_id, academic_year_id, board, standard)  -- migration 031
 );
+-- One row = the whole class (all subjects) for that year.
 
 ALTER TABLE teacher_assignments ENABLE ROW LEVEL SECURITY;
 
@@ -1174,6 +1176,13 @@ CREATE INDEX ON notifications (user_id, is_read, created_at DESC);
 
 ### Migration 028 (student_directory)
 - `student_directory(id PK -> student_profiles, student_id, full_name)`: name-only mirror kept in sync by the `sync_student_directory` trigger. RLS SELECT only for the student themself, the admin, or a teacher who shares a `chat_rooms` row with that student. `chat_rooms.student_id` gets a second FK (`chat_rooms_student_directory_fk`) so the app embeds `student_profiles:student_directory(full_name)`; the app falls back to the old embed if the migration is not applied.
+
+### Migration 031 (whole-class assignments, teachers edit their timetable)
+- `teacher_assignments`: `subject` made nullable and cleared; per-subject rows merged (oldest kept) into one row per (teacher, year, board, standard); old unique constraint replaced by `teacher_assignments_class_unique`. `promote_students` (migration 010) still copies `subject`, which is now NULL and harmless.
+- Helpers (SECURITY DEFINER, `search_path=''`, revoked from anon): `public.teaches_class(board, standard)` (caller assigned to that class in the current year) and `public.class_has_teacher(board, standard, teacher uuid)`. They read `teacher_assignments` without RLS, so the policy below does not recurse.
+- New policy `teacher_assignments: teacher read same class` (SELECT where `teaches_class(board, standard)`): a teacher sees who else teaches their classes.
+- `homework` / `classwork` "teacher own": WITH CHECK needs only a matching class (board + standard + year); migration 027's subject match is removed.
+- New policy `timetable_slots: teacher edit own classes` (FOR ALL): USING `teaches_class(board, standard)`; WITH CHECK also requires the current academic year and `teacher_id IS NULL OR class_has_teacher(...)`. Admin policy unchanged.
 
 ### Migration 030 (student homework submissions)
 - `homework_submissions` (id, homework_id → homework ON DELETE CASCADE, student_id → student_profiles ON DELETE CASCADE, note, submitted_at, is_late; UNIQUE (homework_id, student_id)). A row existing **is** "homework done"; there is no teacher approval step.

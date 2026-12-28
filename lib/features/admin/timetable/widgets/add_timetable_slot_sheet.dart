@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../teachers/providers/teacher_providers.dart';
+import '../../../chat/providers/chat_providers.dart';
 import '../../../timetable/providers/timetable_providers.dart';
 import '../../../../shared/widgets/offline_banner.dart';
 import '../../../../core/utils/friendly_error.dart';
@@ -12,11 +13,16 @@ class AddTimetableSlotSheet extends ConsumerStatefulWidget {
   final String standard;
   final String initialDay;
 
+  /// Teacher mode: teacher names come from teacher_directory (teachers
+  /// cannot read teacher_profiles).
+  final bool asTeacher;
+
   const AddTimetableSlotSheet({
     super.key,
     required this.board,
     required this.standard,
     required this.initialDay,
+    this.asTeacher = false,
   });
 
   @override
@@ -95,7 +101,12 @@ class _AddTimetableSlotSheetState extends ConsumerState<AddTimetableSlotSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final teachersAsync = ref.watch(teacherListProvider);
+    final AsyncValue<List<({String id, String name})>> teachersAsync =
+        widget.asTeacher
+            ? ref.watch(teacherDirectoryProvider)
+            : ref.watch(teacherListProvider).whenData(
+                  (list) => [for (final t in list) (id: t.id, name: t.fullName)],
+                );
     final assigned = ref
         .watch(classTeachersProvider((board: widget.board, standard: widget.standard)))
         .valueOrNull;
@@ -192,7 +203,7 @@ class _AddTimetableSlotSheetState extends ConsumerState<AddTimetableSlotSheet> {
                   // Only teachers the admin assigned to this class.
                   final teachers = assigned == null
                       ? all
-                      : all.where((t) => assigned.containsKey(t.id)).toList();
+                      : all.where((t) => assigned.contains(t.id)).toList();
                   if (_selectedTeacherId != null &&
                       !teachers.any((t) => t.id == _selectedTeacherId)) {
                     _selectedTeacherId = null;
@@ -208,7 +219,7 @@ class _AddTimetableSlotSheetState extends ConsumerState<AddTimetableSlotSheet> {
                     ),
                     items: [
                       const DropdownMenuItem(value: null, child: Text('None (Unassigned)')),
-                      ...teachers.map((t) => DropdownMenuItem(value: t.id, child: Text(t.fullName))),
+                      ...teachers.map((t) => DropdownMenuItem(value: t.id, child: Text(t.name))),
                     ],
                     onChanged: (val) => setState(() => _selectedTeacherId = val),
                   );

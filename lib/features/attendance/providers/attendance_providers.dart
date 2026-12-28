@@ -35,7 +35,7 @@ final teachersForAttendanceProvider = FutureProvider.autoDispose
 });
 
 final teacherAssignmentListProvider = FutureProvider.autoDispose
-    .family<List<({String board, String standard, String subject})>, String>(
+    .family<List<({String board, String standard})>, String>(
         (ref, teacherId) {
   return ref.watch(attendanceRepositoryProvider).fetchTeacherAssignments(teacherId);
 });

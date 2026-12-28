@@ -247,7 +247,7 @@ flutter run --dart-define-from-file=.env
 # Full 3-role test (admin + teacher + student at once)
 #   Emulator ports: 5554 = student, 5556 = teacher, 5558 = admin (admin login comes from .env only; never print the password)
 #   Seed/test accounts are created through the admin RPCs (create_teacher_profile, create_student_account), never by direct inserts
-#   Teacher class assignments: table teacher_assignments (board, standard, subject); the Add Class dialog's Subject is free text
+#   Teacher class assignments: table teacher_assignments, one row per whole class (board, standard; all subjects, migration 031); the teacher picks the subject when posting homework/classwork; assigned teachers edit their classes' timetable (/teacher/timetable/edit)
 #   GPS check-in test: adb -s emulator-5556 emu geo fix <lon> <lat>  (the live geofence must be saved by the admin first; do not change it without the owner's OK)
 #   If an emulator shows "isn't responding" or "Pixel is starting", wait for it or relaunch the app; 3 emulators use most of the 15 GB RAM
 

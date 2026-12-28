@@ -3,12 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/friendly_error.dart';
 import '../../../../shared/models/timetable_model.dart';
+import '../../../../shared/widgets/offline_banner.dart';
+import '../../../attendance/providers/attendance_providers.dart';
+import '../../../auth/providers/auth_providers.dart';
 import '../../../timetable/providers/timetable_providers.dart';
 import '../widgets/add_timetable_slot_sheet.dart';
 
+/// Weekly class timetable editor. The admin edits every class; with
+/// [asTeacher] a teacher edits only the classes assigned to them.
 class AdminTimetableScreen extends ConsumerStatefulWidget {
-  const AdminTimetableScreen({super.key});
+  const AdminTimetableScreen({super.key, this.asTeacher = false});
+
+  final bool asTeacher;
 
   @override
   ConsumerState<AdminTimetableScreen> createState() => _AdminTimetableScreenState();
@@ -26,9 +34,54 @@ class _AdminTimetableScreenState extends ConsumerState<AdminTimetableScreen> {
     final selectedDay = ref.watch(selectedTimetableDayProvider);
     final timetableAsync = ref.watch(adminClassTimetableProvider);
 
+    // Teacher mode: only the classes assigned to this teacher.
+    List<Map<String, String>>? myClasses;
+    if (widget.asTeacher) {
+      final user = ref.watch(currentUserProvider);
+      final classesAsync = user == null
+          ? const AsyncValue<List<Map<String, String>>>.data([])
+          : ref.watch(teacherAssignedClassesProvider(user.id));
+      if (classesAsync.isLoading) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Edit Class Timetable')),
+          body: const Center(child: CircularProgressIndicator()),
+        );
+      }
+      myClasses = classesAsync.valueOrNull ?? const [];
+      if (myClasses.isEmpty) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Edit Class Timetable')),
+          body: const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'No classes are assigned to you yet.\nAsk the admin to assign a class.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        );
+      }
+      final inList = myClasses.any(
+        (c) => c['board'] == selectedBoard && c['standard'] == selectedStandard,
+      );
+      if (!inList) {
+        final first = myClasses.first;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          ref.read(selectedTimetableBoardProvider.notifier).state = first['board']!;
+          ref.read(selectedTimetableStandardProvider.notifier).state =
+              first['standard']!;
+        });
+        return Scaffold(
+          appBar: AppBar(title: const Text('Edit Class Timetable')),
+          body: const Center(child: CircularProgressIndicator()),
+        );
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Manage Class Timetable'),
+        title: Text(widget.asTeacher ? 'Edit Class Timetable' : 'Manage Class Timetable'),
         actions: [
           IconButton(
             tooltip: 'Refresh',
@@ -40,6 +93,30 @@ class _AdminTimetableScreenState extends ConsumerState<AdminTimetableScreen> {
       body: Column(
         children: [
           // Class Filter Dropdowns
+          if (myClasses != null)
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: DropdownButtonFormField<String>(
+                key: ValueKey('$selectedBoard|$selectedStandard'),
+                initialValue: '$selectedBoard|$selectedStandard',
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Class'),
+                items: [
+                  for (final c in myClasses)
+                    DropdownMenuItem(
+                      value: '${c['board']}|${c['standard']}',
+                      child: Text('${c['board']} • Standard ${c['standard']}'),
+                    ),
+                ],
+                onChanged: (val) {
+                  if (val == null) return;
+                  final parts = val.split('|');
+                  ref.read(selectedTimetableBoardProvider.notifier).state = parts[0];
+                  ref.read(selectedTimetableStandardProvider.notifier).state = parts[1];
+                },
+              ),
+            )
+          else
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Row(
@@ -221,6 +298,7 @@ class _AdminTimetableScreenState extends ConsumerState<AdminTimetableScreen> {
         board: board,
         standard: standard,
         initialDay: day,
+        asTeacher: widget.asTeacher,
       ),
     );
   }
@@ -262,9 +340,17 @@ class _AdminTimetableScreenState extends ConsumerState<AdminTimetableScreen> {
               ),
             );
 
-            if (confirm == true) {
+            if (confirm != true || !context.mounted) return;
+            if (!guardOnline(context, ref)) return;
+            try {
               await ref.read(timetableRepositoryProvider).deleteTimetableSlot(slot.id);
               ref.invalidate(adminClassTimetableProvider);
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Could not delete: ${friendlyError(e)}')),
+                );
+              }
             }
           },
         ),

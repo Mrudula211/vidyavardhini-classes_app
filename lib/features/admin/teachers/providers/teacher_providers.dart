@@ -8,9 +8,9 @@ final teacherRepositoryProvider = Provider<TeacherRepository>((ref) {
 
 final teacherSearchQueryProvider = StateProvider<String>((ref) => '');
 
-/// Teachers assigned to a class: {teacher uuid -> subjects they teach there}.
+/// Ids of the teachers assigned to a class in the current academic year.
 final classTeachersProvider = FutureProvider.autoDispose
-    .family<Map<String, List<String>>, ({String board, String standard})>(
+    .family<Set<String>, ({String board, String standard})>(
         (ref, c) {
   return ref
       .watch(teacherRepositoryProvider)
@@ -30,7 +30,7 @@ final teacherDetailProvider =
 });
 
 final teacherAssignmentsProvider =
-    FutureProvider.family<List<TeacherAssignmentModel>, String>(
+    FutureProvider.autoDispose.family<List<TeacherAssignmentModel>, String>(
         (ref, teacherId) async {
   final repo = ref.watch(teacherRepositoryProvider);
   return repo.fetchTeacherAssignments(teacherId);
