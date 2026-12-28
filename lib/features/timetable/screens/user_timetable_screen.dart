@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../auth/providers/auth_providers.dart';
@@ -61,6 +63,15 @@ class UserTimetableScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(context.l10n.timetableTitle),
         actions: [
+          if (role == 'teacher')
+            IconButton(
+              tooltip: 'Edit class timetable',
+              icon: const Icon(Icons.edit_calendar),
+              onPressed: () async {
+                await context.push(Routes.teacherTimetableEdit);
+                ref.invalidate(teacherTimetableProvider(user.id));
+              },
+            ),
           IconButton(
             tooltip: context.l10n.refresh,
             icon: const Icon(Icons.refresh),

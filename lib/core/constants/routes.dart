@@ -39,6 +39,7 @@ class Routes {
   static const String teacherHomeworkCreate = '/teacher/homework/create';
   // extra: the HomeworkModel to show.
   static const String teacherHomeworkSubmissions = '/teacher/homework/submissions';
+  static const String teacherTimetableEdit = '/teacher/timetable/edit';
   static const String teacherClasswork = '/teacher/classwork';
   static const String teacherClassworkCreate = '/teacher/classwork/create';
   static const String teacherSalary = '/teacher/salary';

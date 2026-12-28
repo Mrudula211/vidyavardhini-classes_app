@@ -65,6 +65,7 @@ Instructors assigned to specific classes.
 - Upload classwork (notes / board photos / PDF)
 - Reply to student doubt messages
 - View own profile, timetable, salary
+- Edit the weekly timetable of assigned classes
 - View announcements
 
 **Cannot:**
@@ -181,24 +182,22 @@ Active → Archived (academic year end)
 | Joining Date | |
 | Profile Photo | Optional |
 | Monthly Salary | Set by admin, ₹ value |
-| Assigned Classes | Board + Standard + Subject combinations |
+| Assigned Classes | Board + Standard (whole class, all subjects) |
 
 ### 6.2 Class Assignment
 
-Admin assigns each teacher to one or more `Board + Standard + Subject` combinations.
+Admin assigns each teacher one or more whole classes (`Board + Standard`) for the academic year. A class covers **all subjects**; the teacher picks the subject each time they post homework or classwork. Several teachers can share a class. "All classes" in the Add Class dialog assigns every board + standard at once (used for the owner's own teaching profile: the owner teaches from a separate teacher account, not from the admin account).
 
 Example:
 ```
-Teacher A (Class Teacher):
-  SSC 4th — All Subjects
-  SSC 5th — All Subjects
-
-Teacher B (Math Specialist):
-  SSC 6th–10th — Mathematics
-  CBSE 6th–10th — Mathematics
+Teacher A: SSC 4th, SSC 5th
+Teacher B: SSC 6th–10th, CBSE 6th–10th
+Owner's teacher profile: All classes
 ```
 
-A teacher sees only their assigned classes in homework, classwork, and attendance.
+A teacher sees only their assigned classes in homework, classwork, attendance and the timetable editor.
+
+**Weekly timetable:** the admin edits the timetable of every class (Admin > Timetable); an assigned teacher edits every slot of their own classes (Timetable > Edit). A slot's teacher must be one assigned to that class (migration 031).
 
 ### 6.3 Teacher Timetable
 

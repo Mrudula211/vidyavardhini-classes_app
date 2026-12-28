@@ -14,25 +14,33 @@ class AttendanceRepository {
   AttendanceRepository({SupabaseClient? client})
       : _client = client ?? Supabase.instance.client;
 
-  /// Every class + subject assigned to the teacher.
-  Future<List<({String board, String standard, String subject})>>
+  /// Every class (board + standard, all subjects) assigned to the teacher,
+  /// in board then standard order.
+  Future<List<({String board, String standard})>>
       fetchTeacherAssignments(String teacherId) async {
     final data = await _client
         .from('teacher_assignments')
-        .select('board, standard, subject')
-        .eq('teacher_id', teacherId)
-        .order('board')
-        .order('standard')
-        .order('subject');
-    return (data as List)
-        .map(
-          (r) => (
-            board: r['board'] as String,
-            standard: r['standard'] as String,
-            subject: r['subject'] as String,
-          ),
-        )
-        .toList();
+        .select('board, standard')
+        .eq('teacher_id', teacherId);
+    final seen = <String>{};
+    final out = <({String board, String standard})>[];
+    for (final r in data as List) {
+      final board = r['board'] as String;
+      final standard = r['standard'] as String;
+      if (seen.add('$board|$standard')) {
+        out.add((board: board, standard: standard));
+      }
+    }
+    out.sort((a, b) {
+      final byBoard = AppConstants.boards
+          .indexOf(a.board)
+          .compareTo(AppConstants.boards.indexOf(b.board));
+      if (byBoard != 0) return byBoard;
+      return AppConstants.standards
+          .indexOf(a.standard)
+          .compareTo(AppConstants.standards.indexOf(b.standard));
+    });
+    return out;
   }
 
   Future<List<Map<String, String>>> fetchTeacherAssignedClasses(

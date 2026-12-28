@@ -19,21 +19,19 @@ class TeacherRepository {
     return list;
   }
 
-  /// Teachers assigned to a class (any subject), as {teacher uuid -> subjects}.
-  Future<Map<String, List<String>>> fetchAssignedToClass(
+  /// Ids of the teachers assigned to a class (board + standard) in the
+  /// current academic year.
+  Future<Set<String>> fetchAssignedToClass(
     String board,
     String standard,
   ) async {
     final data = await _client
         .from('teacher_assignments')
-        .select('teacher_id, subject')
+        .select('teacher_id, academic_years!inner(is_current)')
         .eq('board', board)
-        .eq('standard', standard);
-    final out = <String, List<String>>{};
-    for (final r in data as List) {
-      (out[r['teacher_id'] as String] ??= []).add(r['subject'] as String);
-    }
-    return out;
+        .eq('standard', standard)
+        .eq('academic_years.is_current', true);
+    return {for (final r in data as List) r['teacher_id'] as String};
   }
 
   Future<TeacherModel?> fetchTeacherDetail(String id) async {
@@ -115,8 +113,9 @@ class TeacherRepository {
   ) async {
     final data = await _client
         .from('teacher_assignments')
-        .select()
-        .eq('teacher_id', teacherId);
+        .select('*, academic_years!inner(is_current)')
+        .eq('teacher_id', teacherId)
+        .eq('academic_years.is_current', true);
 
     return (data as List)
         .map((json) => TeacherAssignmentModel.fromJson(json))
@@ -148,17 +147,18 @@ class TeacherRepository {
 
     if (assignments.isEmpty) return;
 
-    final rows = assignments
-        .map(
-          (a) => {
+    // One row per class (board + standard); a class covers all subjects.
+    final seen = <String>{};
+    final rows = [
+      for (final a in assignments)
+        if (seen.add('${a['board']}|${a['standard']}'))
+          {
             'teacher_id': teacherId,
             'academic_year_id': academicYearId,
             'board': a['board'],
             'standard': a['standard'],
-            'subject': a['subject'],
           },
-        )
-        .toList();
+    ];
 
     await _client.from('teacher_assignments').insert(rows);
   }

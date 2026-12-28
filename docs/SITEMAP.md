@@ -281,7 +281,12 @@ chooses a role: the account decides.
   │     Weekly grid view
   │     Day tabs (Mon–Sat)
   │     Per slot: Class · Subject · Time
-  │     (Read-only)
+  │     Edit button → /teacher/timetable/edit
+  │
+  ├── /teacher/timetable/edit
+  │     Same editor as /admin/timetable (AdminTimetableScreen asTeacher)
+  │     Class dropdown = only the teacher's assigned classes
+  │     Add / delete slots of those classes (migration 031)
   │
   ├── /teacher/salary
   │     Current month card:

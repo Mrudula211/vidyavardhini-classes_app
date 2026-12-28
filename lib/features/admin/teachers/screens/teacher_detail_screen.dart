@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/teacher_code.dart';
 import '../../../../shared/models/teacher_model.dart';
@@ -103,18 +104,40 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
     }
   }
 
+  bool _hasClass(String board, String standard) => _localAssignments
+      .any((a) => a['board'] == board && a['standard'] == standard);
+
+  /// Adds every board + standard (e.g. for the owner's own teaching profile).
+  void _addAllClasses() {
+    setState(() {
+      for (final b in AppConstants.boards) {
+        for (final s in AppConstants.standards) {
+          if (!_hasClass(b, s)) {
+            _localAssignments.add({'board': b, 'standard': s});
+          }
+        }
+      }
+    });
+  }
+
   void _showAddAssignmentDialog() {
     String selectedBoard = 'SSC';
     String selectedStandard = '10th';
-    final subjectController = TextEditingController(text: 'Mathematics');
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add Class Assignment'),
+        title: const Text('Assign a Class'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const Text(
+              'The teacher gets the whole class (all subjects) for this '
+              'academic year: attendance, homework, classwork and timetable.',
+              style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: selectedBoard,
               decoration: const InputDecoration(labelText: 'Board'),
@@ -146,33 +169,35 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
                 if (val != null) selectedStandard = val;
               },
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: subjectController,
-              decoration: const InputDecoration(
-                labelText: 'Subject',
-                hintText: 'e.g. Science, Algebra, English',
-              ),
-            ),
           ],
         ),
         actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _addAllClasses();
+            },
+            child: const Text('All classes'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () {
-              if (subjectController.text.trim().isNotEmpty) {
+              if (_hasClass(selectedBoard, selectedStandard)) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('This class is already assigned.')),
+                );
+              } else {
                 setState(() {
                   _localAssignments.add({
                     'board': selectedBoard,
                     'standard': selectedStandard,
-                    'subject': subjectController.text.trim(),
                   });
                 });
-                Navigator.pop(ctx);
               }
+              Navigator.pop(ctx);
             },
             child: const Text('Add'),
           ),
@@ -590,15 +615,12 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
     return assignmentsAsync.when(
       data: (remoteAssignments) {
         if (_localAssignments.isEmpty && remoteAssignments.isNotEmpty) {
-          _localAssignments = remoteAssignments
-              .map(
-                (a) => {
-                  'board': a.board,
-                  'standard': a.standard,
-                  'subject': a.subject,
-                },
-              )
-              .toList();
+          final seen = <String>{};
+          _localAssignments = [
+            for (final a in remoteAssignments)
+              if (seen.add('${a.board}|${a.standard}'))
+                {'board': a.board, 'standard': a.standard},
+          ];
         }
 
         return Padding(
@@ -632,7 +654,7 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
                 child: _localAssignments.isEmpty
                     ? const Center(
                         child: Text(
-                          'No classes assigned yet.\nTap "+ Add Class" to assign board/standard/subjects.',
+                          'No classes assigned yet.\nTap "+ Add Class" to give this teacher a whole class (all subjects).',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: Colors.grey),
                         ),
@@ -666,7 +688,7 @@ class _TeacherDetailScreenState extends ConsumerState<TeacherDetailScreen>
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              subtitle: Text('Subject: ${a['subject']}'),
+                              subtitle: const Text('All subjects • this academic year'),
                               trailing: IconButton(
                                 tooltip: 'Delete assignment',
                                 icon: const Icon(

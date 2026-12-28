@@ -208,7 +208,7 @@ users (1) ──────────── (1) teacher_profiles
 users (1) ──────────── (1) student_profiles
 
 student_profiles (M) ── (1) academic_years  [via student_enrollments]
-teacher_profiles (M) ── (1) academic_years  [via teacher_assignments]
+teacher_profiles (M) ── (1) academic_years  [via teacher_assignments: one row per whole class (board + standard), migration 031]
 
 student_profiles (1) ── (M) student_attendance
 student_profiles (1) ── (M) monthly_fees

@@ -32,7 +32,9 @@ final selectedTimetableDayProvider = StateProvider<String>((ref) => getCurrentDa
 final selectedTimetableBoardProvider = StateProvider<String>((ref) => 'SSC');
 final selectedTimetableStandardProvider = StateProvider<String>((ref) => '10th');
 
-final adminClassTimetableProvider = FutureProvider<List<TimetableSlotModel>>((ref) async {
+// autoDispose: the admin and the class's teachers can all edit these slots.
+final adminClassTimetableProvider =
+    FutureProvider.autoDispose<List<TimetableSlotModel>>((ref) async {
   final repo = ref.watch(timetableRepositoryProvider);
   final board = ref.watch(selectedTimetableBoardProvider);
   final standard = ref.watch(selectedTimetableStandardProvider);
@@ -45,7 +47,7 @@ final adminClassTimetableProvider = FutureProvider<List<TimetableSlotModel>>((re
   );
 });
 
-final studentTimetableProvider = FutureProvider.family<List<TimetableSlotModel>, String>((ref, studentId) async {
+final studentTimetableProvider = FutureProvider.autoDispose.family<List<TimetableSlotModel>, String>((ref, studentId) async {
   final repo = ref.watch(timetableRepositoryProvider);
   final day = ref.watch(selectedTimetableDayProvider);
 
@@ -55,7 +57,7 @@ final studentTimetableProvider = FutureProvider.family<List<TimetableSlotModel>,
   );
 });
 
-final teacherTimetableProvider = FutureProvider.family<List<TimetableSlotModel>, String>((ref, teacherId) async {
+final teacherTimetableProvider = FutureProvider.autoDispose.family<List<TimetableSlotModel>, String>((ref, teacherId) async {
   final repo = ref.watch(timetableRepositoryProvider);
   final day = ref.watch(selectedTimetableDayProvider);
 
